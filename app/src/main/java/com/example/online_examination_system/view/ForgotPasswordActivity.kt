@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +40,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,11 +48,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.online_examination_system.repository.UserRepoImpl
 import com.example.online_examination_system.ui.theme.BrandBlue
 import com.example.online_examination_system.ui.theme.NavyDark
 import com.example.online_examination_system.ui.theme.Online_Examination_SystemTheme
@@ -58,6 +63,8 @@ import com.example.online_examination_system.ui.theme.SlateLight
 import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
+import com.example.online_examination_system.utils.ValidationUtils
+import com.example.online_examination_system.viewmodel.UserViewModel
 
 class ForgotPasswordActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,9 +84,13 @@ class ForgotPasswordActivity : ComponentActivity() {
 @Composable
 fun ForgotPasswordBody() {
     val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
     val activity = context as? Activity
+    val userViewModel = remember { if (isPreview) null else UserViewModel(UserRepoImpl()) }
 
     var email by remember { mutableStateOf("") }
+    val isLoading by (userViewModel?.loading?.observeAsState(false)
+        ?: remember { mutableStateOf(false) })
 
     val fieldShape = RoundedCornerShape(14.dp)
     val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -177,12 +188,23 @@ fun ForgotPasswordBody() {
 
                         Button(
                             onClick = {
-                                Toast.makeText(
-                                    context,
-                                    "Reset link UI ready — ViewModel wiring next",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                if (!ValidationUtils.isValidEmail(email)) {
+                                    Toast.makeText(
+                                        context,
+                                        "Please enter a valid email address",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    return@Button
+                                }
+
+                                userViewModel?.forgetPassword(email) { success, message ->
+                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                    if (success) {
+                                        activity?.finish()
+                                    }
+                                }
                             },
+                            enabled = !isLoading,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = BrandBlue,
                                 contentColor = Color.White
@@ -192,11 +214,19 @@ fun ForgotPasswordBody() {
                                 .height(52.dp),
                             shape = fieldShape
                         ) {
-                            Text(
-                                "Send Reset Link",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            if (isLoading) {
+                                CircularProgressIndicator(
+                                    color = Color.White,
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Text(
+                                    "Send Reset Link",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }

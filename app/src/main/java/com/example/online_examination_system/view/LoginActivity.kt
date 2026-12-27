@@ -39,13 +39,17 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -67,6 +72,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.online_examination_system.R
+import com.example.online_examination_system.repository.UserRepoImpl
 import com.example.online_examination_system.ui.theme.BrandBlue
 import com.example.online_examination_system.ui.theme.NavyDark
 import com.example.online_examination_system.ui.theme.Online_Examination_SystemTheme
@@ -75,6 +81,10 @@ import com.example.online_examination_system.ui.theme.SlateLight
 import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
+import com.example.online_examination_system.utils.AdminSeeder
+import com.example.online_examination_system.utils.SessionManager
+import com.example.online_examination_system.utils.ValidationUtils
+import com.example.online_examination_system.viewmodel.UserViewModel
 
 class LoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,14 +103,32 @@ class LoginActivity : ComponentActivity() {
 @Composable
 fun LoginScreenBody() {
     val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
     val focusManager = LocalFocusManager.current
+    val sessionManager = remember { if (isPreview) null else SessionManager(context) }
+    val userViewModel = remember { if (isPreview) null else UserViewModel(UserRepoImpl()) }
 
-    var email by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf(sessionManager?.getSavedEmail() ?: "") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var rememberMe by remember { mutableStateOf(false) }
+    var rememberMe by remember { mutableStateOf(sessionManager?.isRememberMeEnabled() ?: false) }
     var acceptedTerms by remember { mutableStateOf(true) }
     var showContactAdminDialog by remember { mutableStateOf(false) }
+    var signedInBanner by remember { mutableStateOf("") }
+
+    if (!isPreview && sessionManager != null && userViewModel != null) {
+        LaunchedEffect(Unit) {
+            AdminSeeder.seedOnce(context)
+            val currentUserId = userViewModel.loadCurrentUserId()
+            if (sessionManager.isRememberMeEnabled() && currentUserId != null) {
+                signedInBanner =
+                    "Remembered session: ${sessionManager.getSavedEmail()} (${sessionManager.getSavedRole()})"
+            }
+        }
+    }
+
+    val isLoading by (userViewModel?.loading?.observeAsState(false)
+        ?: remember { mutableStateOf(false) })
 
     val fieldShape = RoundedCornerShape(14.dp)
     val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -186,6 +214,37 @@ fun LoginScreenBody() {
                         fontSize = 13.sp,
                         color = TextSecondary
                     )
+
+                    if (signedInBanner.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = SlateLight),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = signedInBanner,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = BrandBlue
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                OutlinedButton(
+                                    onClick = {
+                                        userViewModel?.logout { _, msg ->
+                                            sessionManager?.clearSession()
+                                            signedInBanner = ""
+                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("Logout", fontSize = 12.sp, color = TextPrimary)
+                                }
+                            }
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(18.dp))
 
@@ -316,12 +375,39 @@ fun LoginScreenBody() {
                     Button(
                         onClick = {
                             focusManager.clearFocus()
-                            Toast.makeText(
-                                context,
-                                "Login UI ready — backend wiring next",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            val validationError = ValidationUtils.validateLogin(email, password)
+                            if (validationError != null) {
+                                Toast.makeText(context, validationError, Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            if (!acceptedTerms) {
+                                Toast.makeText(
+                                    context,
+                                    "Please accept the Terms & Conditions to continue",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                return@Button
+                            }
+
+                            userViewModel?.login(email, password) { success, message ->
+                                if (success) {
+                                    val uid = userViewModel.loadCurrentUserId() ?: ""
+                                    userViewModel.getUserById(uid) { fetched, _, user ->
+                                        val role = if (fetched && user != null && user.role.isNotBlank()) {
+                                            user.role
+                                        } else {
+                                            "Student"
+                                        }
+                                        sessionManager?.saveRememberMe(rememberMe, email, role)
+                                        signedInBanner = "Signed in: ${email.trim()} ($role)"
+                                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                    }
+                                } else {
+                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         },
+                        enabled = !isLoading,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = BrandBlue,
                             contentColor = Color.White
@@ -331,7 +417,15 @@ fun LoginScreenBody() {
                             .height(52.dp),
                         shape = fieldShape
                     ) {
-                        Text("Login", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                modifier = Modifier.size(22.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text("Login", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }

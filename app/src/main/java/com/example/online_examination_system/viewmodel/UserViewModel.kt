@@ -1,0 +1,77 @@
+package com.example.online_examination_system.viewmodel
+
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
+import com.example.online_examination_system.model.UserModel
+import com.example.online_examination_system.repository.UserRepo
+
+class UserViewModel(val repo: UserRepo) : ViewModel() {
+
+    private val _loading = MutableLiveData(false)
+    val loading: LiveData<Boolean> get() = _loading
+
+    private val _user = MutableLiveData<UserModel?>()
+    val user: LiveData<UserModel?> get() = _user
+
+    private val _userId = MutableLiveData<String?>()
+    val userId: LiveData<String?> get() = _userId
+
+    fun loadCurrentUserId(): String? {
+        val currentId = repo.getCurrentUserId()
+        _userId.value = currentId
+        return currentId
+    }
+
+    fun login(
+        email: String,
+        password: String,
+        callback: (Boolean, String) -> Unit
+    ) {
+        _loading.postValue(true)
+        repo.login(email, password) { success, message ->
+            _loading.postValue(false)
+            if (success) {
+                _userId.postValue(repo.getCurrentUserId())
+            }
+            callback(success, message)
+        }
+    }
+
+    fun logout(callback: (Boolean, String) -> Unit) {
+        _loading.postValue(true)
+        repo.logout { success, message ->
+            _loading.postValue(false)
+            if (success) {
+                _userId.postValue(null)
+                _user.postValue(null)
+            }
+            callback(success, message)
+        }
+    }
+
+    fun forgetPassword(
+        email: String,
+        callback: (Boolean, String) -> Unit
+    ) {
+        _loading.postValue(true)
+        repo.forgetPassword(email) { success, message ->
+            _loading.postValue(false)
+            callback(success, message)
+        }
+    }
+
+    fun getUserById(
+        id: String,
+        callback: (Boolean, String, UserModel?) -> Unit = { _, _, _ -> }
+    ) {
+        _loading.postValue(true)
+        repo.getUserById(id) { success, message, fetchedUser ->
+            _loading.postValue(false)
+            if (success) {
+                _user.postValue(fetchedUser)
+            }
+            callback(success, message, fetchedUser)
+        }
+    }
+}

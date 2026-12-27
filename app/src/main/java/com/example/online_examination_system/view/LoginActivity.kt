@@ -1,5 +1,6 @@
 package com.example.online_examination_system.view
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -274,11 +275,9 @@ fun LoginScreenBody() {
 
                         TextButton(
                             onClick = {
-                                Toast.makeText(
-                                    context,
-                                    "Forgot Password screen coming next",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                context.startActivity(
+                                    Intent(context, ForgotPasswordActivity::class.java)
+                                )
                             }
                         ) {
                             Text("Forgot Password?", fontSize = 13.sp, color = BrandBlue)
@@ -307,11 +306,7 @@ fun LoginScreenBody() {
                             color = BrandBlue,
                             textDecoration = TextDecoration.Underline,
                             modifier = Modifier.clickable {
-                                Toast.makeText(
-                                    context,
-                                    "Terms screen coming next",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                context.startActivity(Intent(context, TermsActivity::class.java))
                             }
                         )
                     }

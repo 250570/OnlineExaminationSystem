@@ -1,6 +1,7 @@
 package com.example.online_examination_system.repository
 
 import com.example.online_examination_system.model.UserModel
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
@@ -47,6 +48,56 @@ class UserRepoImpl : UserRepo {
                     callback(true, "Password reset email sent to ${email.trim()}")
                 } else {
                     callback(false, task.exception?.localizedMessage ?: "Failed to send reset email")
+                }
+            }
+    }
+
+    override fun changePassword(
+        currentPassword: String,
+        newPassword: String,
+        callback: (Boolean, String) -> Unit
+    ) {
+        val currentUser = auth.currentUser
+        val email = currentUser?.email
+        if (currentUser == null || email.isNullOrBlank()) {
+            callback(false, "No signed-in user found")
+            return
+        }
+        val credential = EmailAuthProvider.getCredential(email, currentPassword)
+        currentUser.reauthenticate(credential)
+            .addOnCompleteListener { reauthTask ->
+                if (reauthTask.isSuccessful) {
+                    currentUser.updatePassword(newPassword)
+                        .addOnCompleteListener { updateTask ->
+                            if (updateTask.isSuccessful) {
+                                callback(true, "Password updated successfully")
+                            } else {
+                                callback(
+                                    false,
+                                    updateTask.exception?.localizedMessage ?: "Failed to update password"
+                                )
+                            }
+                        }
+                } else {
+                    callback(
+                        false,
+                        reauthTask.exception?.localizedMessage ?: "Current password is incorrect"
+                    )
+                }
+            }
+    }
+
+    override fun editProfile(
+        id: String,
+        model: UserModel,
+        callback: (Boolean, String) -> Unit
+    ) {
+        ref.child(id).updateChildren(model.toMap())
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    callback(true, "Profile updated")
+                } else {
+                    callback(false, task.exception?.localizedMessage ?: "Update failed")
                 }
             }
     }

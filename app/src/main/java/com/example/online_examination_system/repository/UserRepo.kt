@@ -16,6 +16,18 @@ interface UserRepo {
         callback: (Boolean, String) -> Unit
     )
 
+    fun changePassword(
+        currentPassword: String,
+        newPassword: String,
+        callback: (Boolean, String) -> Unit
+    )
+
+    fun editProfile(
+        id: String,
+        model: UserModel,
+        callback: (Boolean, String) -> Unit
+    )
+
     fun getUserById(
         id: String,
         callback: (Boolean, String, UserModel?) -> Unit

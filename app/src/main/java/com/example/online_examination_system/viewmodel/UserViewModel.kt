@@ -61,6 +61,33 @@ class UserViewModel(val repo: UserRepo) : ViewModel() {
         }
     }
 
+    fun changePassword(
+        currentPassword: String,
+        newPassword: String,
+        callback: (Boolean, String) -> Unit
+    ) {
+        _loading.postValue(true)
+        repo.changePassword(currentPassword, newPassword) { success, message ->
+            _loading.postValue(false)
+            callback(success, message)
+        }
+    }
+
+    fun editProfile(
+        id: String,
+        model: UserModel,
+        callback: (Boolean, String) -> Unit
+    ) {
+        _loading.postValue(true)
+        repo.editProfile(id, model) { success, message ->
+            _loading.postValue(false)
+            if (success) {
+                _user.postValue(model)
+            }
+            callback(success, message)
+        }
+    }
+
     fun getUserById(
         id: String,
         callback: (Boolean, String, UserModel?) -> Unit = { _, _, _ -> }

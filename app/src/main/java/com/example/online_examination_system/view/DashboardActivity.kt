@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -145,6 +146,21 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                     actionIconContentColor = Color.White
                 ),
                 actions = {
+                    IconButton(
+                        onClick = {
+                            val intent = Intent(context, SettingsActivity::class.java).apply {
+                                putExtra("userId", userId)
+                                putExtra("userEmail", userEmail)
+                                putExtra("userRole", userRole)
+                            }
+                            context.startActivity(intent)
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings"
+                        )
+                    }
                     IconButton(
                         onClick = {
                             userViewModel?.logout { success, message ->

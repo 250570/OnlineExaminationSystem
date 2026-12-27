@@ -1,5 +1,6 @@
 package com.example.online_examination_system.view
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -41,7 +42,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -105,6 +105,7 @@ fun LoginScreenBody() {
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
     val focusManager = LocalFocusManager.current
+    val activity = context as? Activity
     val sessionManager = remember { if (isPreview) null else SessionManager(context) }
     val userViewModel = remember { if (isPreview) null else UserViewModel(UserRepoImpl()) }
 
@@ -114,15 +115,19 @@ fun LoginScreenBody() {
     var rememberMe by remember { mutableStateOf(sessionManager?.isRememberMeEnabled() ?: false) }
     var acceptedTerms by remember { mutableStateOf(true) }
     var showContactAdminDialog by remember { mutableStateOf(false) }
-    var signedInBanner by remember { mutableStateOf("") }
 
     if (!isPreview && sessionManager != null && userViewModel != null) {
         LaunchedEffect(Unit) {
             AdminSeeder.seedOnce(context)
             val currentUserId = userViewModel.loadCurrentUserId()
             if (sessionManager.isRememberMeEnabled() && currentUserId != null) {
-                signedInBanner =
-                    "Remembered session: ${sessionManager.getSavedEmail()} (${sessionManager.getSavedRole()})"
+                val intent = Intent(context, DashboardActivity::class.java).apply {
+                    putExtra("userId", currentUserId)
+                    putExtra("userEmail", sessionManager.getSavedEmail())
+                    putExtra("userRole", sessionManager.getSavedRole())
+                }
+                context.startActivity(intent)
+                activity?.finish()
             }
         }
     }
@@ -214,37 +219,6 @@ fun LoginScreenBody() {
                         fontSize = 13.sp,
                         color = TextSecondary
                     )
-
-                    if (signedInBanner.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = SlateLight),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text(
-                                    text = signedInBanner,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = BrandBlue
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                OutlinedButton(
-                                    onClick = {
-                                        userViewModel?.logout { _, msg ->
-                                            sessionManager?.clearSession()
-                                            signedInBanner = ""
-                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Text("Logout", fontSize = 12.sp, color = TextPrimary)
-                                }
-                            }
-                        }
-                    }
 
                     Spacer(modifier = Modifier.height(18.dp))
 
@@ -399,8 +373,14 @@ fun LoginScreenBody() {
                                             "Student"
                                         }
                                         sessionManager?.saveRememberMe(rememberMe, email, role)
-                                        signedInBanner = "Signed in: ${email.trim()} ($role)"
                                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                        val intent = Intent(context, DashboardActivity::class.java).apply {
+                                            putExtra("userId", uid)
+                                            putExtra("userEmail", email.trim())
+                                            putExtra("userRole", role)
+                                        }
+                                        context.startActivity(intent)
+                                        activity?.finish()
                                     }
                                 } else {
                                     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()

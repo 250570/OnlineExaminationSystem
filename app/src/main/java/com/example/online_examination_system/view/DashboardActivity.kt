@@ -179,7 +179,7 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
         containerColor = SlateLight,
         topBar = {
             TopAppBar(
-                title = { Text("Online Exam ($userRole)") },
+                title = { Text("ExamSphere ($userRole)") },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = NavyDark,
                     titleContentColor = Color.White,

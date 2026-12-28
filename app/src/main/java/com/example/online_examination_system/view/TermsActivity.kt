@@ -103,7 +103,7 @@ fun TermsScreenBody() {
                         .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 42.dp)
                 ) {
                     Text(
-                        text = "Online Examination System",
+                        text = "ExamSphere",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -130,7 +130,7 @@ fun TermsScreenBody() {
                     Column(modifier = Modifier.padding(22.dp)) {
                         TermSection(
                             title = "1. Account Access & Provisioning",
-                            body = "The Online Examination System operates under an Admin-first governance model. Public self-registration is disabled; Teacher and Student accounts are provisioned and managed exclusively by authorized System Administrators."
+                            body = "ExamSphere operates under an Admin-first governance model. Public self-registration is disabled; Teacher and Student accounts are provisioned and managed exclusively by authorized System Administrators."
                         )
                         TermSection(
                             title = "2. Examination Integrity & Conduct",

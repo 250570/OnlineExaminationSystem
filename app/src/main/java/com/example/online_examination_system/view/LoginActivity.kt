@@ -57,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -166,21 +167,22 @@ fun LoginScreenBody() {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         modifier = Modifier
-                            .size(68.dp)
+                            .size(76.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.graduation_cap),
-                            contentDescription = "Online Examination System",
-                            modifier = Modifier.size(44.dp)
+                            painter = painterResource(id = R.drawable.examsphere_logo),
+                            contentDescription = "ExamSphere Logo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Online Examination System",
-                        fontSize = 21.sp,
+                        text = "ExamSphere",
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                         textAlign = TextAlign.Center
@@ -442,7 +444,7 @@ fun LoginScreenBody() {
             title = { Text("System Administrator Access", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "Public registration is disabled for the Online Examination System. " +
+                    "Public registration is disabled for ExamSphere. " +
                         "All Teacher and Student accounts are created and managed exclusively " +
                         "by an authorized Administrator."
                 )

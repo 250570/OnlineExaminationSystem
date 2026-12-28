@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -30,6 +31,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
@@ -38,17 +41,23 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,6 +70,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.online_examination_system.model.ExamModel
+import com.example.online_examination_system.model.SubjectModel
+import com.example.online_examination_system.model.UserModel
+import com.example.online_examination_system.repository.ExamRepoImpl
+import com.example.online_examination_system.repository.SubjectRepoImpl
 import com.example.online_examination_system.repository.UserRepoImpl
 import com.example.online_examination_system.ui.theme.BrandBlue
 import com.example.online_examination_system.ui.theme.NavyDark
@@ -70,6 +84,8 @@ import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
 import com.example.online_examination_system.utils.SessionManager
+import com.example.online_examination_system.viewmodel.ExamViewModel
+import com.example.online_examination_system.viewmodel.SubjectViewModel
 import com.example.online_examination_system.viewmodel.UserViewModel
 
 class DashboardActivity : ComponentActivity() {
@@ -102,9 +118,29 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
     val activity = context as? Activity
     val sessionManager = remember { if (isPreview) null else SessionManager(context) }
     val userViewModel = remember { if (isPreview) null else UserViewModel(UserRepoImpl()) }
+    val examViewModel = remember { if (isPreview) null else ExamViewModel(ExamRepoImpl()) }
+    val subjectViewModel = remember { if (isPreview) null else SubjectViewModel(SubjectRepoImpl()) }
+
+    if (!isPreview) {
+        LaunchedEffect(Unit) {
+            examViewModel?.fetchAllExams()
+            subjectViewModel?.fetchAllSubjects()
+            if (userRole.equals("Admin", ignoreCase = true)) {
+                userViewModel?.getAllUsers()
+            }
+        }
+    }
+
+    val liveExams by (examViewModel?.exams?.observeAsState(emptyList())
+        ?: remember { mutableStateOf(emptyList<ExamModel>()) })
+    val liveSubjects by (subjectViewModel?.subjects?.observeAsState(emptyList())
+        ?: remember { mutableStateOf(emptyList<SubjectModel>()) })
+    val liveUsers by (userViewModel?.allUsers?.observeAsState(emptyList())
+        ?: remember { mutableStateOf(emptyList<UserModel>()) })
 
     var selectedTab by remember { mutableIntStateOf(0) }
     val isAdmin = userRole.equals("Admin", ignoreCase = true)
+    val isTeacher = userRole.equals("Teacher", ignoreCase = true)
     val navItems = if (isAdmin) {
         listOf("Subjects", "Exams", "Users", "Reports")
     } else {
@@ -116,22 +152,26 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
         listOf(Icons.Default.Home, Icons.Default.Edit, Icons.Default.Info)
     }
 
-    val sampleSubjects = listOf(
-        Triple("CS301", "Web Development", "React & Node.js"),
-        Triple("CS302", "Mobile Apps", "Kotlin & Compose"),
-        Triple("CS303", "Databases", "PostgreSQL & Firebase"),
-        Triple("CS304", "Data Structures", "Algorithms & Trees")
-    )
+    val displaySubjects = liveSubjects.ifEmpty {
+        listOf(
+            SubjectModel("1", "Web Development", "CS301", "React & Node.js"),
+            SubjectModel("2", "Mobile Apps", "CS302", "Kotlin & Compose"),
+            SubjectModel("3", "Databases", "CS303", "PostgreSQL & Firebase"),
+            SubjectModel("4", "Data Structures", "CS304", "Algorithms & Trees")
+        )
+    }
 
-    val sampleExams = listOf(
-        Triple("Java Basics Midterm", "Web Development • 2026-12-28", "60 mins • 30 Questions"),
-        Triple("Compose UI Quiz", "Mobile Apps • 2026-12-30", "45 mins • 25 Questions")
-    )
+    val displayExams = liveExams.ifEmpty {
+        listOf(
+            ExamModel("1", "Java Basics Midterm", "Web Development", "2026-12-28", 60, 30, "Scheduled"),
+            ExamModel("2", "Compose UI Quiz", "Mobile Apps", "2026-12-30", 45, 25, "Scheduled")
+        )
+    }
 
     val quickStats = buildList {
-        add(Triple("Subjects", sampleSubjects.size.toString(), 0))
-        add(Triple("Exams", sampleExams.size.toString(), 1))
-        if (isAdmin) add(Triple("Users", "1", 2))
+        add(Triple("Subjects", displaySubjects.size.toString(), 0))
+        add(Triple("Exams", displayExams.size.toString(), 1))
+        if (isAdmin) add(Triple("Users", liveUsers.size.toString(), 2))
         add(Triple("Reports", "View", if (isAdmin) 3 else 2))
     }
 
@@ -182,6 +222,29 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                     }
                 }
             )
+        },
+        floatingActionButton = {
+            val showFab = (isAdmin && selectedTab in 0..2) || (isTeacher && selectedTab == 1)
+            if (showFab) {
+                FloatingActionButton(
+                    onClick = {
+                        val target = when {
+                            isAdmin && selectedTab == 0 -> AddSubjectActivity::class.java
+                            isAdmin && selectedTab == 2 -> AddUserActivity::class.java
+                            else -> AddExamActivity::class.java
+                        }
+                        val intent = Intent(context, target).apply {
+                            putExtra("userEmail", userEmail)
+                            putExtra("userRole", userRole)
+                        }
+                        context.startActivity(intent)
+                    },
+                    containerColor = BrandBlue,
+                    contentColor = Color.White
+                ) {
+                    Icon(imageVector = Icons.Default.Add, contentDescription = "Add")
+                }
+            }
         },
         bottomBar = {
             NavigationBar(
@@ -269,42 +332,83 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
             ) {
                 when (selectedTab) {
                     0 -> {
-                        Text(
-                            text = "Subjects",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Subjects",
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            if (isAdmin) {
+                                TextButton(
+                                    onClick = {
+                                        context.startActivity(
+                                            Intent(context, AddSubjectActivity::class.java)
+                                        )
+                                    }
+                                ) {
+                                    Text("+ Add Subject", color = BrandBlue)
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(2),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            items(sampleSubjects) { (code, name, desc) ->
+                            items(displaySubjects) { subject ->
                                 Card(
                                     shape = RoundedCornerShape(16.dp),
                                     colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                                 ) {
                                     Column(modifier = Modifier.padding(14.dp)) {
-                                        Text(
-                                            text = code,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = BrandBlue
-                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = subject.code,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = BrandBlue
+                                            )
+                                            if (isAdmin && liveSubjects.isNotEmpty()) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Delete,
+                                                    contentDescription = "Delete Subject",
+                                                    tint = Color.Red.copy(alpha = 0.7f),
+                                                    modifier = Modifier
+                                                        .size(16.dp)
+                                                        .clickable {
+                                                            subjectViewModel?.deleteSubject(subject.id) { _, msg ->
+                                                                Toast.makeText(
+                                                                    context,
+                                                                    msg,
+                                                                    Toast.LENGTH_SHORT
+                                                                ).show()
+                                                            }
+                                                        }
+                                                )
+                                            }
+                                        }
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                            text = name,
+                                            text = subject.name,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = TextPrimary
                                         )
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = desc,
+                                            text = subject.description.ifBlank { "No description" },
                                             fontSize = 12.sp,
                                             color = TextSecondary
                                         )
@@ -315,18 +419,36 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                     }
 
                     1 -> {
-                        Text(
-                            text = "Scheduled Exams",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Scheduled Exams",
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            if (isAdmin || isTeacher) {
+                                TextButton(
+                                    onClick = {
+                                        val intent = Intent(context, AddExamActivity::class.java).apply {
+                                            putExtra("userEmail", userEmail)
+                                        }
+                                        context.startActivity(intent)
+                                    }
+                                ) {
+                                    Text("+ Create Exam", color = BrandBlue)
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            items(sampleExams) { (title, sub, meta) ->
+                            items(displayExams) { exam ->
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(16.dp),
@@ -340,21 +462,69 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
-                                                text = title,
+                                                text = exam.title,
                                                 fontSize = 15.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = TextPrimary
+                                                color = TextPrimary,
+                                                modifier = Modifier.weight(1f)
                                             )
                                             Text(
-                                                text = "Scheduled",
+                                                text = exam.status,
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = BrandBlue
                                             )
+                                            if (isAdmin && liveExams.isNotEmpty()) {
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Icon(
+                                                    imageVector = Icons.Default.Delete,
+                                                    contentDescription = "Delete Exam",
+                                                    tint = Color.Red.copy(alpha = 0.7f),
+                                                    modifier = Modifier
+                                                        .size(18.dp)
+                                                        .clickable {
+                                                            examViewModel?.deleteExam(exam.id) { _, msg ->
+                                                                Toast.makeText(
+                                                                    context,
+                                                                    msg,
+                                                                    Toast.LENGTH_SHORT
+                                                                ).show()
+                                                            }
+                                                        }
+                                                )
+                                            }
                                         }
                                         Spacer(modifier = Modifier.height(4.dp))
-                                        Text(text = sub, fontSize = 13.sp, color = TextSecondary)
-                                        Text(text = meta, fontSize = 12.sp, color = TextSecondary)
+                                        Text(
+                                            text = "${exam.subject} • ${exam.examDate}",
+                                            fontSize = 13.sp,
+                                            color = TextSecondary
+                                        )
+                                        Text(
+                                            text = "${exam.durationMinutes} mins • ${exam.totalQuestions} Questions",
+                                            fontSize = 12.sp,
+                                            color = TextSecondary
+                                        )
+
+                                        if (isAdmin || isTeacher) {
+                                            Spacer(modifier = Modifier.height(10.dp))
+                                            OutlinedButton(
+                                                onClick = {
+                                                    val intent = Intent(
+                                                        context,
+                                                        AddQuestionActivity::class.java
+                                                    ).apply {
+                                                        putExtra("examId", exam.id)
+                                                        putExtra("examTitle", exam.title)
+                                                    }
+                                                    context.startActivity(intent)
+                                                },
+                                                shape = RoundedCornerShape(12.dp),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text("+ Add Question", color = BrandBlue)
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -364,45 +534,109 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                     else -> {
                         val isUsersTab = isAdmin && selectedTab == 2
                         if (isUsersTab) {
-                            Text(
-                                text = "Managed Users",
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Card(
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Text(
+                                    text = "Managed Users",
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                                TextButton(
+                                    onClick = {
+                                        context.startActivity(
+                                            Intent(context, AddUserActivity::class.java)
+                                        )
+                                    }
                                 ) {
-                                    Column {
+                                    Text("+ Add User", color = BrandBlue)
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            if (liveUsers.isEmpty()) {
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp)) {
                                         Text(
-                                            text = "System Administrator",
+                                            text = "No managed users yet",
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = TextPrimary
                                         )
+                                        Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                            text = userEmail.ifBlank { "admin@exam.local" },
-                                            fontSize = 12.sp,
+                                            text = "Tap + Add User to create Student or Teacher accounts.",
+                                            fontSize = 13.sp,
                                             color = TextSecondary
                                         )
                                     }
-                                    Text(
-                                        text = "Admin",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = BrandBlue
-                                    )
+                                }
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    items(liveUsers) { user ->
+                                        Card(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(16.dp),
+                                            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(16.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = user.fullName().ifBlank { user.email },
+                                                        fontSize = 15.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = TextPrimary
+                                                    )
+                                                    Text(
+                                                        text = user.email,
+                                                        fontSize = 12.sp,
+                                                        color = TextSecondary
+                                                    )
+                                                }
+                                                Text(
+                                                    text = user.role,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = BrandBlue
+                                                )
+                                                if (!user.role.equals("Admin", ignoreCase = true)) {
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Icon(
+                                                        imageVector = Icons.Default.Delete,
+                                                        contentDescription = "Delete User",
+                                                        tint = Color.Red.copy(alpha = 0.7f),
+                                                        modifier = Modifier
+                                                            .size(18.dp)
+                                                            .clickable {
+                                                                userViewModel?.deleteUser(user.id) { _, msg ->
+                                                                    Toast.makeText(
+                                                                        context,
+                                                                        msg,
+                                                                        Toast.LENGTH_SHORT
+                                                                    ).show()
+                                                                }
+                                                            }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         } else {
@@ -417,7 +651,10 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                                 modifier = Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                items(sampleSubjects) { (code, name, desc) ->
+                                items(displaySubjects) { subject ->
+                                    val examCount = displayExams.count {
+                                        it.subject.equals(subject.name, ignoreCase = true)
+                                    }
                                     Card(
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(16.dp),
@@ -433,20 +670,20 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                                         ) {
                                             Column {
                                                 Text(
-                                                    text = "$code • $name",
+                                                    text = "${subject.code} • ${subject.name}",
                                                     fontSize = 15.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = TextPrimary
                                                 )
                                                 Text(
-                                                    text = desc,
+                                                    text = subject.description.ifBlank { "Subject coverage" },
                                                     fontSize = 12.sp,
                                                     color = TextSecondary
                                                 )
                                             }
                                             Text(
-                                                text = "Active",
-                                                fontSize = 12.sp,
+                                                text = "$examCount Exams",
+                                                fontSize = 13.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = BrandBlue
                                             )

@@ -28,6 +28,27 @@ interface UserRepo {
         callback: (Boolean, String) -> Unit
     )
 
+    fun createUserAccount(
+        email: String,
+        password: String,
+        callback: (Boolean, String, String?) -> Unit
+    )
+
+    fun addUserToDatabase(
+        id: String,
+        model: UserModel,
+        callback: (Boolean, String) -> Unit
+    )
+
+    fun getAllUsers(
+        callback: (Boolean, String, List<UserModel>?) -> Unit
+    )
+
+    fun deleteUser(
+        id: String,
+        callback: (Boolean, String) -> Unit
+    )
+
     fun getUserById(
         id: String,
         callback: (Boolean, String, UserModel?) -> Unit

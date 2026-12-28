@@ -1,6 +1,7 @@
 package com.example.online_examination_system.repository
 
 import com.example.online_examination_system.model.UserModel
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
@@ -98,6 +99,83 @@ class UserRepoImpl : UserRepo {
                     callback(true, "Profile updated")
                 } else {
                     callback(false, task.exception?.localizedMessage ?: "Update failed")
+                }
+            }
+    }
+
+    override fun createUserAccount(
+        email: String,
+        password: String,
+        callback: (Boolean, String, String?) -> Unit
+    ) {
+        try {
+            val defaultApp = FirebaseApp.getInstance()
+            val context = defaultApp.applicationContext
+            val secondaryApp = FirebaseApp.getApps(context)
+                .firstOrNull { it.name == "UserProvisionerApp" }
+                ?: FirebaseApp.initializeApp(context, defaultApp.options, "UserProvisionerApp")
+
+            val secondaryAuth = FirebaseAuth.getInstance(secondaryApp)
+            secondaryAuth.createUserWithEmailAndPassword(email.trim(), password)
+                .addOnCompleteListener { task ->
+                    if (task.isSuccessful) {
+                        val uid = secondaryAuth.currentUser?.uid
+                        secondaryAuth.signOut()
+                        callback(true, "User account created", uid)
+                    } else {
+                        callback(
+                            false,
+                            task.exception?.localizedMessage ?: "Account creation failed",
+                            null
+                        )
+                    }
+                }
+        } catch (e: Exception) {
+            callback(false, e.localizedMessage ?: "Account creation failed", null)
+        }
+    }
+
+    override fun addUserToDatabase(
+        id: String,
+        model: UserModel,
+        callback: (Boolean, String) -> Unit
+    ) {
+        ref.child(id).setValue(model)
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    callback(true, "User profile saved")
+                } else {
+                    callback(false, task.exception?.localizedMessage ?: "Failed to save user")
+                }
+            }
+    }
+
+    override fun getAllUsers(callback: (Boolean, String, List<UserModel>?) -> Unit) {
+        ref.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val users = mutableListOf<UserModel>()
+                for (child in snapshot.children) {
+                    child.getValue(UserModel::class.java)?.let { users.add(it) }
+                }
+                callback(true, "Users fetched", users)
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                callback(false, error.message, null)
+            }
+        })
+    }
+
+    override fun deleteUser(
+        id: String,
+        callback: (Boolean, String) -> Unit
+    ) {
+        ref.child(id).removeValue()
+            .addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    callback(true, "User deleted")
+                } else {
+                    callback(false, task.exception?.localizedMessage ?: "Delete failed")
                 }
             }
     }

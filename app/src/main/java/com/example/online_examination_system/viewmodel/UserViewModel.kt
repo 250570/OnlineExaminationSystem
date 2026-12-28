@@ -14,6 +14,9 @@ class UserViewModel(val repo: UserRepo) : ViewModel() {
     private val _user = MutableLiveData<UserModel?>()
     val user: LiveData<UserModel?> get() = _user
 
+    private val _allUsers = MutableLiveData<List<UserModel>>(emptyList())
+    val allUsers: LiveData<List<UserModel>> get() = _allUsers
+
     private val _userId = MutableLiveData<String?>()
     val userId: LiveData<String?> get() = _userId
 
@@ -84,6 +87,51 @@ class UserViewModel(val repo: UserRepo) : ViewModel() {
             if (success) {
                 _user.postValue(model)
             }
+            callback(success, message)
+        }
+    }
+
+    fun createUserAccount(
+        email: String,
+        password: String,
+        callback: (Boolean, String, String?) -> Unit
+    ) {
+        _loading.postValue(true)
+        repo.createUserAccount(email, password) { success, message, uid ->
+            _loading.postValue(false)
+            callback(success, message, uid)
+        }
+    }
+
+    fun addUserToDatabase(
+        id: String,
+        model: UserModel,
+        callback: (Boolean, String) -> Unit
+    ) {
+        _loading.postValue(true)
+        repo.addUserToDatabase(id, model) { success, message ->
+            _loading.postValue(false)
+            callback(success, message)
+        }
+    }
+
+    fun getAllUsers() {
+        _loading.postValue(true)
+        repo.getAllUsers { success, _, users ->
+            _loading.postValue(false)
+            if (success && users != null) {
+                _allUsers.postValue(users)
+            }
+        }
+    }
+
+    fun deleteUser(
+        id: String,
+        callback: (Boolean, String) -> Unit
+    ) {
+        _loading.postValue(true)
+        repo.deleteUser(id) { success, message ->
+            _loading.postValue(false)
             callback(success, message)
         }
     }

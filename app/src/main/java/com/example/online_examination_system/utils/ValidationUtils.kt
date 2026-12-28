@@ -15,4 +15,18 @@ object ValidationUtils {
         if (password.length < 6) return "Password must be at least 6 characters"
         return null
     }
+
+    fun validateManagedUser(
+        firstName: String,
+        lastName: String,
+        email: String,
+        password: String
+    ): String? {
+        if (firstName.isBlank()) return "Please enter first name"
+        if (lastName.isBlank()) return "Please enter last name"
+        if (email.isBlank()) return "Please enter email"
+        if (!isValidEmail(email)) return "Please enter a valid email address"
+        if (password.length < 6) return "Password must be at least 6 characters"
+        return null
+    }
 }

@@ -14,7 +14,7 @@ import com.google.firebase.database.FirebaseDatabase
 object AdminSeeder {
 
     const val ADMIN_EMAIL = "admin@exam.local"
-    const val ADMIN_PASSWORD = "ChangeMe@123"
+    const val ADMIN_PASSWORD = "Admin@98688#"
     const val ADMIN_FIRST_NAME = "System"
     const val ADMIN_LAST_NAME = "Administrator"
 

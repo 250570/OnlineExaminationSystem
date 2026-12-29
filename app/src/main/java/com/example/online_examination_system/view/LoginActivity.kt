@@ -3,7 +3,6 @@ package com.example.online_examination_system.view
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -84,6 +83,7 @@ import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
 import com.example.online_examination_system.utils.AdminSeeder
 import com.example.online_examination_system.utils.SessionManager
+import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.utils.ValidationUtils
 import com.example.online_examination_system.viewmodel.UserViewModel
 
@@ -353,15 +353,14 @@ fun LoginScreenBody() {
                             focusManager.clearFocus()
                             val validationError = ValidationUtils.validateLogin(email, password)
                             if (validationError != null) {
-                                Toast.makeText(context, validationError, Toast.LENGTH_SHORT).show()
+                                ToastUtils.showShort(context, validationError)
                                 return@Button
                             }
                             if (!acceptedTerms) {
-                                Toast.makeText(
+                                ToastUtils.showShort(
                                     context,
-                                    "Please accept the Terms & Conditions to continue",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                    "Please accept the Terms & Conditions to continue"
+                                )
                                 return@Button
                             }
 
@@ -375,7 +374,7 @@ fun LoginScreenBody() {
                                             "Student"
                                         }
                                         sessionManager?.saveRememberMe(rememberMe, email, role)
-                                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                        ToastUtils.showResult(context, true, message)
                                         val intent = Intent(context, DashboardActivity::class.java).apply {
                                             putExtra("userId", uid)
                                             putExtra("userEmail", email.trim())
@@ -385,7 +384,7 @@ fun LoginScreenBody() {
                                         activity?.finish()
                                     }
                                 } else {
-                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                    ToastUtils.showResult(context, false, message)
                                 }
                             }
                         },

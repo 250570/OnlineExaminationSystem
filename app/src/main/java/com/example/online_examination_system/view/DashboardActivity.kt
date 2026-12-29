@@ -3,7 +3,6 @@ package com.example.online_examination_system.view
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -38,7 +37,9 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -84,6 +85,7 @@ import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
 import com.example.online_examination_system.utils.SessionManager
+import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.viewmodel.ExamViewModel
 import com.example.online_examination_system.viewmodel.SubjectViewModel
 import com.example.online_examination_system.viewmodel.UserViewModel
@@ -139,6 +141,8 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
         ?: remember { mutableStateOf(emptyList<UserModel>()) })
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    var pendingDeleteLabel by remember { mutableStateOf<String?>(null) }
+    var pendingDeleteAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     val isAdmin = userRole.equals("Admin", ignoreCase = true)
     val isTeacher = userRole.equals("Teacher", ignoreCase = true)
     val navItems = if (isAdmin) {
@@ -205,7 +209,7 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                         onClick = {
                             userViewModel?.logout { success, message ->
                                 sessionManager?.clearSession()
-                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                ToastUtils.showResult(context, success, message)
                                 if (success) {
                                     context.startActivity(
                                         Intent(context, LoginActivity::class.java)
@@ -388,12 +392,11 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                                                     modifier = Modifier
                                                         .size(16.dp)
                                                         .clickable {
-                                                            subjectViewModel?.deleteSubject(subject.id) { _, msg ->
-                                                                Toast.makeText(
-                                                                    context,
-                                                                    msg,
-                                                                    Toast.LENGTH_SHORT
-                                                                ).show()
+                                                            pendingDeleteLabel = "subject \"${subject.name}\""
+                                                            pendingDeleteAction = {
+                                                                subjectViewModel?.deleteSubject(subject.id) { ok, msg ->
+                                                                    ToastUtils.showResult(context, ok, msg)
+                                                                }
                                                             }
                                                         }
                                                 )
@@ -483,12 +486,11 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                                                     modifier = Modifier
                                                         .size(18.dp)
                                                         .clickable {
-                                                            examViewModel?.deleteExam(exam.id) { _, msg ->
-                                                                Toast.makeText(
-                                                                    context,
-                                                                    msg,
-                                                                    Toast.LENGTH_SHORT
-                                                                ).show()
+                                                            pendingDeleteLabel = "exam \"${exam.title}\""
+                                                            pendingDeleteAction = {
+                                                                examViewModel?.deleteExam(exam.id) { ok, msg ->
+                                                                    ToastUtils.showResult(context, ok, msg)
+                                                                }
                                                             }
                                                         }
                                                 )
@@ -624,12 +626,11 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                                                         modifier = Modifier
                                                             .size(18.dp)
                                                             .clickable {
-                                                                userViewModel?.deleteUser(user.id) { _, msg ->
-                                                                    Toast.makeText(
-                                                                        context,
-                                                                        msg,
-                                                                        Toast.LENGTH_SHORT
-                                                                    ).show()
+                                                                pendingDeleteLabel = "user \"${user.email}\""
+                                                                pendingDeleteAction = {
+                                                                    userViewModel?.deleteUser(user.id) { ok, msg ->
+                                                                        ToastUtils.showResult(context, ok, msg)
+                                                                    }
                                                                 }
                                                             }
                                                     )
@@ -696,6 +697,38 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                 }
             }
         }
+    }
+
+    if (pendingDeleteLabel != null) {
+        AlertDialog(
+            onDismissRequest = {
+                pendingDeleteLabel = null
+                pendingDeleteAction = null
+            },
+            title = { Text("Confirm Delete", fontWeight = FontWeight.Bold) },
+            text = { Text("Are you sure you want to delete $pendingDeleteLabel?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDeleteAction?.invoke()
+                        pendingDeleteLabel = null
+                        pendingDeleteAction = null
+                    }
+                ) {
+                    Text("Delete", color = Color.Red, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        pendingDeleteLabel = null
+                        pendingDeleteAction = null
+                    }
+                ) {
+                    Text("Cancel", color = TextPrimary)
+                }
+            }
+        )
     }
 }
 

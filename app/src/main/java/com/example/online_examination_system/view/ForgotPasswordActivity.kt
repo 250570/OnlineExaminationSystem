@@ -2,7 +2,6 @@ package com.example.online_examination_system.view
 
 import android.app.Activity
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -63,6 +62,7 @@ import com.example.online_examination_system.ui.theme.SlateLight
 import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
+import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.utils.ValidationUtils
 import com.example.online_examination_system.viewmodel.UserViewModel
 
@@ -189,16 +189,12 @@ fun ForgotPasswordBody() {
                         Button(
                             onClick = {
                                 if (!ValidationUtils.isValidEmail(email)) {
-                                    Toast.makeText(
-                                        context,
-                                        "Please enter a valid email address",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                    ToastUtils.showShort(context, "Please enter a valid email address")
                                     return@Button
                                 }
 
                                 userViewModel?.forgetPassword(email) { success, message ->
-                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                    ToastUtils.showResult(context, success, message)
                                     if (success) {
                                         activity?.finish()
                                     }

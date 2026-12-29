@@ -2,7 +2,6 @@ package com.example.online_examination_system.view
 
 import android.app.Activity
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -75,6 +74,8 @@ import com.example.online_examination_system.ui.theme.SlateLight
 import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
+import com.example.online_examination_system.utils.ToastUtils
+import com.example.online_examination_system.utils.ValidationUtils
 import com.example.online_examination_system.viewmodel.QuestionViewModel
 
 class AddQuestionActivity : ComponentActivity() {
@@ -321,22 +322,16 @@ fun AddQuestionScreenBody(examId: String, examTitle: String) {
 
                         Button(
                             onClick = {
-                                if (questionText.isBlank()) {
-                                    Toast.makeText(
-                                        context,
-                                        "Please enter the question text",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                    return@Button
-                                }
-                                if (optionA.isBlank() || optionB.isBlank() ||
-                                    optionC.isBlank() || optionD.isBlank()
-                                ) {
-                                    Toast.makeText(
-                                        context,
-                                        "Please fill all four options",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                val error = ValidationUtils.validateQuestion(
+                                    questionText = questionText,
+                                    optionA = optionA,
+                                    optionB = optionB,
+                                    optionC = optionC,
+                                    optionD = optionD,
+                                    marksText = marksText
+                                )
+                                if (error != null) {
+                                    ToastUtils.showShort(context, error)
                                     return@Button
                                 }
 
@@ -351,7 +346,7 @@ fun AddQuestionScreenBody(examId: String, examTitle: String) {
                                     marks = marksText.toIntOrNull() ?: 1
                                 )
                                 questionViewModel?.addQuestion(question) { success, message ->
-                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                    ToastUtils.showResult(context, success, message)
                                     if (success) {
                                         questionText = ""
                                         optionA = ""
@@ -427,8 +422,8 @@ fun AddQuestionScreenBody(examId: String, examTitle: String) {
                             }
                             IconButton(
                                 onClick = {
-                                    questionViewModel?.deleteQuestion(examId, q.id) { _, msg ->
-                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                    questionViewModel?.deleteQuestion(examId, q.id) { ok, msg ->
+                                        ToastUtils.showResult(context, ok, msg)
                                     }
                                 }
                             ) {

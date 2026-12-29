@@ -3,7 +3,6 @@ package com.example.online_examination_system.view
 import android.app.Activity
 import android.net.Uri
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -81,6 +80,7 @@ import com.example.online_examination_system.ui.theme.SlateLight
 import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.utils.ImageUtils
+import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.utils.ValidationUtils
 import com.example.online_examination_system.viewmodel.ImageViewModel
 import com.example.online_examination_system.viewmodel.UserViewModel
@@ -324,7 +324,7 @@ fun AddUserScreenBody(
                                     password = password
                                 )
                                 if (error != null) {
-                                    Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+                                    ToastUtils.showShort(context, error)
                                     return@Button
                                 }
 
@@ -341,13 +341,13 @@ fun AddUserScreenBody(
                                                 acceptedTerms = true
                                             )
                                             userViewModel.addUserToDatabase(uid, newUser) { dbOk, dbMsg ->
-                                                Toast.makeText(context, dbMsg, Toast.LENGTH_SHORT).show()
+                                                ToastUtils.showResult(context, dbOk, dbMsg)
                                                 if (dbOk) {
                                                     activity?.finish()
                                                 }
                                             }
                                         } else {
-                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                            ToastUtils.showResult(context, false, msg)
                                         }
                                     }
                                 }
@@ -357,7 +357,7 @@ fun AddUserScreenBody(
                                         if (ok && url != null) {
                                             saveUser(url)
                                         } else {
-                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                            ToastUtils.showResult(context, false, msg)
                                         }
                                     }
                                 } else {

@@ -3,7 +3,6 @@ package com.example.online_examination_system.view
 import android.app.Activity
 import android.net.Uri
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -86,6 +85,7 @@ import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
 import com.example.online_examination_system.utils.ImageUtils
 import com.example.online_examination_system.utils.SessionManager
+import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.utils.ValidationUtils
 import com.example.online_examination_system.viewmodel.ImageViewModel
 import com.example.online_examination_system.viewmodel.UserViewModel
@@ -442,20 +442,13 @@ fun SettingsScreenBody(
 
                             Button(
                                 onClick = {
-                                    if (firstName.isBlank() || lastName.isBlank()) {
-                                        Toast.makeText(
-                                            context,
-                                            "Please enter first and last name",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        return@Button
-                                    }
-                                    if (!ValidationUtils.isValidEmail(email)) {
-                                        Toast.makeText(
-                                            context,
-                                            "Please enter a valid email address",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                    val error = ValidationUtils.validateProfileUpdate(
+                                        firstName = firstName,
+                                        lastName = lastName,
+                                        email = email
+                                    )
+                                    if (error != null) {
+                                        ToastUtils.showShort(context, error)
                                         return@Button
                                     }
 
@@ -474,7 +467,7 @@ fun SettingsScreenBody(
                                             if (ok && sessionManager?.isRememberMeEnabled() == true) {
                                                 sessionManager.saveRememberMe(true, email, role)
                                             }
-                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                            ToastUtils.showResult(context, ok, msg)
                                         }
                                     }
 
@@ -484,7 +477,7 @@ fun SettingsScreenBody(
                                                 profileImageUrl = url
                                                 saveProfile(url)
                                             } else {
-                                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                                ToastUtils.showResult(context, false, msg)
                                             }
                                         }
                                     } else {
@@ -562,33 +555,18 @@ fun SettingsScreenBody(
 
                             Button(
                                 onClick = {
-                                    if (currentPassword.isBlank()) {
-                                        Toast.makeText(
-                                            context,
-                                            "Please enter your current password",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        return@Button
-                                    }
-                                    if (newPassword.length < 6) {
-                                        Toast.makeText(
-                                            context,
-                                            "New password must be at least 6 characters",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                        return@Button
-                                    }
-                                    if (newPassword != confirmPassword) {
-                                        Toast.makeText(
-                                            context,
-                                            "Passwords do not match",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                    val error = ValidationUtils.validateChangePassword(
+                                        currentPassword = currentPassword,
+                                        newPassword = newPassword,
+                                        confirmPassword = confirmPassword
+                                    )
+                                    if (error != null) {
+                                        ToastUtils.showShort(context, error)
                                         return@Button
                                     }
 
                                     userViewModel?.changePassword(currentPassword, newPassword) { ok, msg ->
-                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                        ToastUtils.showResult(context, ok, msg)
                                         if (ok) {
                                             currentPassword = ""
                                             newPassword = ""

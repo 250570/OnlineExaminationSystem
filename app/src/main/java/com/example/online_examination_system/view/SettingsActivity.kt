@@ -1,6 +1,7 @@
 package com.example.online_examination_system.view
 
 import android.app.Activity
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,9 +31,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
@@ -46,6 +49,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -162,7 +166,7 @@ fun SettingsScreenBody(
     var profileImageUrl by remember { mutableStateOf("") }
     var role by remember { mutableStateOf(initialRole) }
 
-    var activeSection by remember { mutableStateOf("profile") }
+    var activeSection by remember { mutableStateOf("menu") } // "menu", "profile", "password", "history"
     var statusMenuExpanded by remember { mutableStateOf(false) }
 
     var currentPassword by remember { mutableStateOf("") }
@@ -210,14 +214,31 @@ fun SettingsScreenBody(
         containerColor = SlateLight,
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = {
+                    Text(
+                        when (activeSection) {
+                            "profile" -> "Edit Profile"
+                            "password" -> "Change Password"
+                            "history" -> "Privacy & History"
+                            else -> "Settings"
+                        }
+                    )
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = NavyDark,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 ),
                 navigationIcon = {
-                    IconButton(onClick = { activity?.finish() }) {
+                    IconButton(
+                        onClick = {
+                            if (activeSection == "menu") {
+                                activity?.finish()
+                            } else {
+                                activeSection = "menu"
+                            }
+                        }
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
@@ -303,401 +324,383 @@ fun SettingsScreenBody(
             }
 
             item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .offset(y = (-22).dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Button(
-                        onClick = { activeSection = "profile" },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (activeSection == "profile") BrandBlue else SurfaceWhite,
-                            contentColor = if (activeSection == "profile") Color.White else TextPrimary
-                        ),
-                        shape = fieldShape,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Edit Profile", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    }
-
-                    Button(
-                        onClick = { activeSection = "password" },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (activeSection == "password") BrandBlue else SurfaceWhite,
-                            contentColor = if (activeSection == "password") Color.White else TextPrimary
-                        ),
-                        shape = fieldShape,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Lock,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Change Password", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-
-            item {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
-                        .offset(y = (-10).dp),
+                        .offset(y = (-24).dp),
                     shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
                     elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
                 ) {
-                    if (activeSection == "profile") {
-                        Column(
-                            modifier = Modifier.padding(22.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Text(
-                                text = "Edit Profile",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary
-                            )
-                            Text(
-                                text = "Tap the photo above to upload a new picture. Role ($role) cannot be changed.",
-                                fontSize = 12.sp,
-                                color = TextSecondary
-                            )
-
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                OutlinedTextField(
-                                    value = firstName,
-                                    onValueChange = { firstName = it },
-                                    label = { Text("First Name") },
-                                    singleLine = true,
-                                    shape = fieldShape,
-                                    colors = fieldColors,
-                                    modifier = Modifier.weight(1f)
+                    when (activeSection) {
+                        "menu" -> {
+                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                                SettingsMenuRow(
+                                    icon = Icons.Default.Edit,
+                                    title = "Edit Profile",
+                                    subtitle = "Name, email, status & profile photo",
+                                    onClick = { activeSection = "profile" }
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                OutlinedTextField(
-                                    value = lastName,
-                                    onValueChange = { lastName = it },
-                                    label = { Text("Last Name") },
-                                    singleLine = true,
-                                    shape = fieldShape,
-                                    colors = fieldColors,
-                                    modifier = Modifier.weight(1f)
+                                HorizontalDivider(color = SlateLight)
+                                SettingsMenuRow(
+                                    icon = Icons.Default.Lock,
+                                    title = "Change Password",
+                                    subtitle = "Update your login password",
+                                    onClick = { activeSection = "password" }
                                 )
-                            }
-
-                            OutlinedTextField(
-                                value = email,
-                                onValueChange = { email = it },
-                                label = { Text("Email / Gmail") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                                singleLine = true,
-                                shape = fieldShape,
-                                colors = fieldColors,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                OutlinedButton(
-                                    onClick = { statusMenuExpanded = true },
-                                    shape = fieldShape,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text("Status: $status", color = TextPrimary)
-                                        Icon(
-                                            imageVector = Icons.Default.ArrowDropDown,
-                                            contentDescription = "Select Status"
+                                HorizontalDivider(color = SlateLight)
+                                SettingsMenuRow(
+                                    icon = Icons.Default.Delete,
+                                    title = "Privacy & History",
+                                    subtitle = "${historyEntries.size} recorded event(s) • Clear by time range",
+                                    onClick = { activeSection = "history" }
+                                )
+                                HorizontalDivider(color = SlateLight)
+                                SettingsMenuRow(
+                                    icon = Icons.Default.Info,
+                                    title = "Terms & Conditions",
+                                    subtitle = "Platform rules and privacy policy",
+                                    onClick = {
+                                        context.startActivity(
+                                            Intent(context, TermsActivity::class.java)
                                         )
                                     }
-                                }
-
-                                DropdownMenu(
-                                    expanded = statusMenuExpanded,
-                                    onDismissRequest = { statusMenuExpanded = false }
-                                ) {
-                                    listOf("Active", "Inactive").forEach { itemStatus ->
-                                        DropdownMenuItem(
-                                            text = { Text(itemStatus) },
-                                            onClick = {
-                                                status = itemStatus
-                                                statusMenuExpanded = false
-                                            }
-                                        )
-                                    }
-                                }
+                                )
                             }
+                        }
 
-                            OutlinedTextField(
-                                value = role,
-                                onValueChange = {},
-                                readOnly = true,
-                                enabled = false,
-                                label = { Text("Role (Read-Only)") },
-                                shape = fieldShape,
-                                colors = fieldColors,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                        "profile" -> {
+                            Column(
+                                modifier = Modifier.padding(22.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Text(
+                                    text = "Edit Profile",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = "Tap the photo above to upload a new picture. Role ($role) cannot be changed.",
+                                    fontSize = 12.sp,
+                                    color = TextSecondary
+                                )
 
-                            Button(
-                                onClick = {
-                                    val error = ValidationUtils.validateProfileUpdate(
-                                        firstName = firstName,
-                                        lastName = lastName,
-                                        email = email
+                                Row(modifier = Modifier.fillMaxWidth()) {
+                                    OutlinedTextField(
+                                        value = firstName,
+                                        onValueChange = { firstName = it },
+                                        label = { Text("First Name") },
+                                        singleLine = true,
+                                        shape = fieldShape,
+                                        colors = fieldColors,
+                                        modifier = Modifier.weight(1f)
                                     )
-                                    if (error != null) {
-                                        ToastUtils.showShort(context, error)
-                                        return@Button
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    OutlinedTextField(
+                                        value = lastName,
+                                        onValueChange = { lastName = it },
+                                        label = { Text("Last Name") },
+                                        singleLine = true,
+                                        shape = fieldShape,
+                                        colors = fieldColors,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+
+                                OutlinedTextField(
+                                    value = email,
+                                    onValueChange = { email = it },
+                                    label = { Text("Email / Gmail") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                    singleLine = true,
+                                    shape = fieldShape,
+                                    colors = fieldColors,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    OutlinedButton(
+                                        onClick = { statusMenuExpanded = true },
+                                        shape = fieldShape,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("Status: $status", color = TextPrimary)
+                                            Icon(
+                                                imageVector = Icons.Default.ArrowDropDown,
+                                                contentDescription = "Select Status"
+                                            )
+                                        }
                                     }
 
-                                    val saveProfile: (String) -> Unit = { finalUrl ->
-                                        val updatedUser = UserModel(
-                                            id = resolvedUid,
-                                            firstName = firstName.trim(),
-                                            lastName = lastName.trim(),
-                                            email = email.trim(),
-                                            role = role,
-                                            status = status,
-                                            profileImageUrl = finalUrl,
-                                            acceptedTerms = true
+                                    DropdownMenu(
+                                        expanded = statusMenuExpanded,
+                                        onDismissRequest = { statusMenuExpanded = false }
+                                    ) {
+                                        listOf("Active", "Inactive").forEach { itemStatus ->
+                                            DropdownMenuItem(
+                                                text = { Text(itemStatus) },
+                                                onClick = {
+                                                    status = itemStatus
+                                                    statusMenuExpanded = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                OutlinedTextField(
+                                    value = role,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    enabled = false,
+                                    label = { Text("Role (Read-Only)") },
+                                    shape = fieldShape,
+                                    colors = fieldColors,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                Button(
+                                    onClick = {
+                                        val error = ValidationUtils.validateProfileUpdate(
+                                            firstName = firstName,
+                                            lastName = lastName,
+                                            email = email
                                         )
-                                        userViewModel?.editProfile(resolvedUid, updatedUser) { ok, msg ->
-                                            if (ok) {
-                                                historyManager?.recordEvent("Updated profile", "Settings")
-                                                historyEntries = historyManager?.getEntries() ?: emptyList()
-                                                if (sessionManager?.isRememberMeEnabled() == true) {
-                                                    sessionManager.saveRememberMe(true, email, role)
+                                        if (error != null) {
+                                            ToastUtils.showShort(context, error)
+                                            return@Button
+                                        }
+
+                                        val saveProfile: (String) -> Unit = { finalUrl ->
+                                            val updatedUser = UserModel(
+                                                id = resolvedUid,
+                                                firstName = firstName.trim(),
+                                                lastName = lastName.trim(),
+                                                email = email.trim(),
+                                                role = role,
+                                                status = status,
+                                                profileImageUrl = finalUrl,
+                                                acceptedTerms = true
+                                            )
+                                            userViewModel?.editProfile(resolvedUid, updatedUser) { ok, msg ->
+                                                if (ok) {
+                                                    historyManager?.recordEvent("Updated profile", "Settings")
+                                                    historyEntries = historyManager?.getEntries() ?: emptyList()
+                                                    if (sessionManager?.isRememberMeEnabled() == true) {
+                                                        sessionManager.saveRememberMe(true, email, role)
+                                                    }
+                                                }
+                                                ToastUtils.showResult(context, ok, msg)
+                                            }
+                                        }
+
+                                        if (selectedImageUri != null && imageViewModel != null) {
+                                            imageViewModel.uploadImage(context, selectedImageUri) { ok, msg, url ->
+                                                if (ok && url != null) {
+                                                    profileImageUrl = url
+                                                    saveProfile(url)
+                                                } else {
+                                                    ToastUtils.showResult(context, false, msg)
                                                 }
                                             }
-                                            ToastUtils.showResult(context, ok, msg)
+                                        } else {
+                                            saveProfile(profileImageUrl)
                                         }
+                                    },
+                                    enabled = !busy,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = BrandBlue,
+                                        contentColor = Color.White
+                                    ),
+                                    shape = fieldShape,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(52.dp)
+                                ) {
+                                    if (busy) {
+                                        CircularProgressIndicator(
+                                            color = Color.White,
+                                            modifier = Modifier.size(22.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        Text("Save Profile", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                     }
+                                }
+                            }
+                        }
 
-                                    if (selectedImageUri != null && imageViewModel != null) {
-                                        imageViewModel.uploadImage(context, selectedImageUri) { ok, msg, url ->
-                                            if (ok && url != null) {
-                                                profileImageUrl = url
-                                                saveProfile(url)
-                                            } else {
-                                                ToastUtils.showResult(context, false, msg)
+                        "password" -> {
+                            Column(
+                                modifier = Modifier.padding(22.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Text(
+                                    text = "Change Password",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+
+                                OutlinedTextField(
+                                    value = currentPassword,
+                                    onValueChange = { currentPassword = it },
+                                    label = { Text("Current Password") },
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                    singleLine = true,
+                                    shape = fieldShape,
+                                    colors = fieldColors,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                OutlinedTextField(
+                                    value = newPassword,
+                                    onValueChange = { newPassword = it },
+                                    label = { Text("New Password") },
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                    singleLine = true,
+                                    shape = fieldShape,
+                                    colors = fieldColors,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                OutlinedTextField(
+                                    value = confirmPassword,
+                                    onValueChange = { confirmPassword = it },
+                                    label = { Text("Confirm New Password") },
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                    singleLine = true,
+                                    shape = fieldShape,
+                                    colors = fieldColors,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                Button(
+                                    onClick = {
+                                        val error = ValidationUtils.validateChangePassword(
+                                            currentPassword = currentPassword,
+                                            newPassword = newPassword,
+                                            confirmPassword = confirmPassword
+                                        )
+                                        if (error != null) {
+                                            ToastUtils.showShort(context, error)
+                                            return@Button
+                                        }
+
+                                        userViewModel?.changePassword(currentPassword, newPassword) { ok, msg ->
+                                            ToastUtils.showResult(context, ok, msg)
+                                            if (ok) {
+                                                historyManager?.recordEvent("Changed password", "Settings")
+                                                historyEntries = historyManager?.getEntries() ?: emptyList()
+                                                currentPassword = ""
+                                                newPassword = ""
+                                                confirmPassword = ""
                                             }
                                         }
+                                    },
+                                    enabled = !busy,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = BrandBlue,
+                                        contentColor = Color.White
+                                    ),
+                                    shape = fieldShape,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(52.dp)
+                                ) {
+                                    if (busy) {
+                                        CircularProgressIndicator(
+                                            color = Color.White,
+                                            modifier = Modifier.size(22.dp),
+                                            strokeWidth = 2.dp
+                                        )
                                     } else {
-                                        saveProfile(profileImageUrl)
+                                        Text("Update Password", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                     }
-                                },
-                                enabled = !busy,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = BrandBlue,
-                                    contentColor = Color.White
-                                ),
-                                shape = fieldShape,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp)
-                            ) {
-                                if (busy) {
-                                    CircularProgressIndicator(
-                                        color = Color.White,
-                                        modifier = Modifier.size(22.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                } else {
-                                    Text("Save Profile", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
-                    } else {
-                        Column(
-                            modifier = Modifier.padding(22.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Text(
-                                text = "Change Password",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary
-                            )
 
-                            OutlinedTextField(
-                                value = currentPassword,
-                                onValueChange = { currentPassword = it },
-                                label = { Text("Current Password") },
-                                visualTransformation = PasswordVisualTransformation(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                singleLine = true,
-                                shape = fieldShape,
-                                colors = fieldColors,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            OutlinedTextField(
-                                value = newPassword,
-                                onValueChange = { newPassword = it },
-                                label = { Text("New Password") },
-                                visualTransformation = PasswordVisualTransformation(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                singleLine = true,
-                                shape = fieldShape,
-                                colors = fieldColors,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            OutlinedTextField(
-                                value = confirmPassword,
-                                onValueChange = { confirmPassword = it },
-                                label = { Text("Confirm New Password") },
-                                visualTransformation = PasswordVisualTransformation(),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                singleLine = true,
-                                shape = fieldShape,
-                                colors = fieldColors,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            Button(
-                                onClick = {
-                                    val error = ValidationUtils.validateChangePassword(
-                                        currentPassword = currentPassword,
-                                        newPassword = newPassword,
-                                        confirmPassword = confirmPassword
+                        else -> {
+                            Column(
+                                modifier = Modifier.padding(22.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = "Privacy & History",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = "Clear activity logs and saved session data by time range (${historyEntries.size} recorded events).",
+                                    fontSize = 12.sp,
+                                    color = TextSecondary
+                                )
+                                if (historyEntries.isEmpty()) {
+                                    Text(
+                                        text = "No activity history recorded yet.",
+                                        fontSize = 13.sp,
+                                        color = TextSecondary
                                     )
-                                    if (error != null) {
-                                        ToastUtils.showShort(context, error)
-                                        return@Button
+                                } else {
+                                    val formatter = remember {
+                                        SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
                                     }
-
-                                    userViewModel?.changePassword(currentPassword, newPassword) { ok, msg ->
-                                        ToastUtils.showResult(context, ok, msg)
-                                        if (ok) {
-                                            historyManager?.recordEvent("Changed password", "Settings")
-                                            historyEntries = historyManager?.getEntries() ?: emptyList()
-                                            currentPassword = ""
-                                            newPassword = ""
-                                            confirmPassword = ""
+                                    historyEntries.take(8).forEach { entry ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = entry.title,
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = TextPrimary
+                                                )
+                                                Text(
+                                                    text = "${entry.category} • ${formatter.format(Date(entry.timestamp))}",
+                                                    fontSize = 11.sp,
+                                                    color = TextSecondary
+                                                )
+                                            }
                                         }
                                     }
-                                },
-                                enabled = !busy,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = BrandBlue,
-                                    contentColor = Color.White
-                                ),
-                                shape = fieldShape,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp)
-                            ) {
-                                if (busy) {
-                                    CircularProgressIndicator(
-                                        color = Color.White,
-                                        modifier = Modifier.size(22.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                } else {
-                                    Text("Update Password", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                 }
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(22.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "Privacy & History",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = "Clear activity logs and saved session data by time range (${historyEntries.size} recorded events).",
-                            fontSize = 12.sp,
-                            color = TextSecondary
-                        )
-                        if (historyEntries.isEmpty()) {
-                            Text(
-                                text = "No activity history recorded yet.",
-                                fontSize = 13.sp,
-                                color = TextSecondary
-                            )
-                        } else {
-                            val formatter = remember {
-                                SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
-                            }
-                            historyEntries.take(8).forEach { entry ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Spacer(modifier = Modifier.height(6.dp))
+                                OutlinedButton(
+                                    onClick = { showClearHistoryDialog = true },
+                                    shape = fieldShape,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = entry.title,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = TextPrimary
-                                        )
-                                        Text(
-                                            text = "${entry.category} • ${formatter.format(Date(entry.timestamp))}",
-                                            fontSize = 11.sp,
-                                            color = TextSecondary
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = null,
+                                        tint = Color.Red,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Clear History by Time Range",
+                                        color = Color.Red,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
                             }
-                        }
-                        OutlinedButton(
-                            onClick = { showClearHistoryDialog = true },
-                            shape = fieldShape,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = null,
-                                tint = Color.Red,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Clear History by Time Range",
-                                color = Color.Red,
-                                fontWeight = FontWeight.SemiBold
-                            )
                         }
                     }
                 }
@@ -779,6 +782,56 @@ fun SettingsScreenBody(
                     Text("Cancel", color = TextPrimary)
                 }
             }
+        )
+    }
+}
+
+@Composable
+private fun SettingsMenuRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(BrandBlue.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = BrandBlue,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary
+            )
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = TextSecondary
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = TextSecondary
         )
     }
 }

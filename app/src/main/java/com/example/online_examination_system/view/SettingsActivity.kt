@@ -31,13 +31,17 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -47,8 +51,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -83,6 +90,8 @@ import com.example.online_examination_system.ui.theme.SlateLight
 import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
+import com.example.online_examination_system.utils.HistoryManager
+import com.example.online_examination_system.utils.HistoryTimeRange
 import com.example.online_examination_system.utils.ImageUtils
 import com.example.online_examination_system.utils.SessionManager
 import com.example.online_examination_system.utils.ToastUtils
@@ -137,6 +146,7 @@ fun SettingsScreenBody(
     val userViewModel = remember { if (isPreview) null else UserViewModel(UserRepoImpl()) }
     val imageViewModel = remember { if (isPreview) null else ImageViewModel(ImageRepoImpl()) }
     val sessionManager = remember { if (isPreview) null else SessionManager(context) }
+    val historyManager = remember { if (isPreview) null else HistoryManager(context) }
 
     val resolvedUid = remember(initialUserId) {
         if (initialUserId.isNotBlank()) initialUserId else userViewModel?.loadCurrentUserId() ?: ""
@@ -155,6 +165,11 @@ fun SettingsScreenBody(
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
+
+    var showClearHistoryDialog by remember { mutableStateOf(false) }
+    var selectedTimeRange by remember { mutableStateOf(HistoryTimeRange.LAST_24_HOURS) }
+    var clearSavedSession by remember { mutableStateOf(false) }
+    var historyCount by remember { mutableStateOf(historyManager?.getEntries()?.size ?: 0) }
 
     if (!isPreview && userViewModel != null && resolvedUid.isNotBlank()) {
         LaunchedEffect(resolvedUid) {
@@ -598,7 +613,132 @@ fun SettingsScreenBody(
                     }
                 }
             }
+
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(22.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Privacy & History",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Clear activity logs and saved session data by time range ($historyCount recorded events).",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                        OutlinedButton(
+                            onClick = { showClearHistoryDialog = true },
+                            shape = fieldShape,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = null,
+                                tint = Color.Red,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Clear History by Time Range",
+                                color = Color.Red,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    if (showClearHistoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearHistoryDialog = false },
+            title = { Text("Clear History", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Choose a time range to clear:",
+                        fontSize = 13.sp,
+                        color = TextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    HistoryTimeRange.entries.forEach { range ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedTimeRange = range },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = selectedTimeRange == range,
+                                onClick = { selectedTimeRange = range },
+                                colors = RadioButtonDefaults.colors(selectedColor = BrandBlue)
+                            )
+                            Text(text = range.label, fontSize = 14.sp, color = TextPrimary)
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { clearSavedSession = !clearSavedSession },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = clearSavedSession,
+                            onCheckedChange = { clearSavedSession = it },
+                            colors = CheckboxDefaults.colors(checkedColor = BrandBlue)
+                        )
+                        Text(
+                            text = "Also clear Remember Me email",
+                            fontSize = 13.sp,
+                            color = TextPrimary
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val removed = historyManager?.clearByTimeRange(
+                            range = selectedTimeRange,
+                            clearSavedSession = clearSavedSession,
+                            sessionManager = sessionManager
+                        ) ?: 0
+                        historyCount = historyManager?.getEntries()?.size ?: 0
+                        showClearHistoryDialog = false
+                        ToastUtils.showShort(
+                            context,
+                            "Cleared $removed item(s) (${selectedTimeRange.label})"
+                        )
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Red,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("Clear Data")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearHistoryDialog = false }) {
+                    Text("Cancel", color = TextPrimary)
+                }
+            }
+        )
     }
 }
 

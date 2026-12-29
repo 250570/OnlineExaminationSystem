@@ -1,6 +1,7 @@
 package com.example.online_examination_system.view
 
 import android.app.Activity
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -9,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
@@ -69,7 +72,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.example.online_examination_system.model.UserModel
+import com.example.online_examination_system.repository.ImageRepoImpl
 import com.example.online_examination_system.repository.UserRepoImpl
 import com.example.online_examination_system.ui.theme.BrandBlue
 import com.example.online_examination_system.ui.theme.NavyDark
@@ -79,16 +84,26 @@ import com.example.online_examination_system.ui.theme.SlateLight
 import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
+import com.example.online_examination_system.utils.ImageUtils
 import com.example.online_examination_system.utils.SessionManager
 import com.example.online_examination_system.utils.ValidationUtils
+import com.example.online_examination_system.viewmodel.ImageViewModel
 import com.example.online_examination_system.viewmodel.UserViewModel
 
 class SettingsActivity : ComponentActivity() {
+    private lateinit var imageUtils: ImageUtils
+    private var selectedImageUriState = mutableStateOf<Uri?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
+        imageUtils = ImageUtils(this, this)
+        imageUtils.registerLaunchers { uri ->
+            selectedImageUriState.value = uri
+        }
+
         val userId = intent.getStringExtra("userId") ?: ""
         val userEmail = intent.getStringExtra("userEmail") ?: ""
         val userRole = intent.getStringExtra("userRole") ?: "Student"
@@ -98,7 +113,9 @@ class SettingsActivity : ComponentActivity() {
                 SettingsScreenBody(
                     initialUserId = userId,
                     initialEmail = userEmail,
-                    initialRole = userRole
+                    initialRole = userRole,
+                    selectedImageUri = selectedImageUriState.value,
+                    onPickImage = { imageUtils.launchImagePicker() }
                 )
             }
         }
@@ -110,12 +127,15 @@ class SettingsActivity : ComponentActivity() {
 fun SettingsScreenBody(
     initialUserId: String,
     initialEmail: String,
-    initialRole: String
+    initialRole: String,
+    selectedImageUri: Uri? = null,
+    onPickImage: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
     val activity = context as? Activity
     val userViewModel = remember { if (isPreview) null else UserViewModel(UserRepoImpl()) }
+    val imageViewModel = remember { if (isPreview) null else ImageViewModel(ImageRepoImpl()) }
     val sessionManager = remember { if (isPreview) null else SessionManager(context) }
 
     val resolvedUid = remember(initialUserId) {
@@ -126,6 +146,7 @@ fun SettingsScreenBody(
     var lastName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf(initialEmail) }
     var status by remember { mutableStateOf("Active") }
+    var profileImageUrl by remember { mutableStateOf("") }
     var role by remember { mutableStateOf(initialRole) }
 
     var activeSection by remember { mutableStateOf("profile") }
@@ -144,6 +165,7 @@ fun SettingsScreenBody(
                     if (fetched.email.isNotBlank()) email = fetched.email
                     if (fetched.status.isNotBlank()) status = fetched.status
                     if (fetched.role.isNotBlank()) role = fetched.role
+                    profileImageUrl = fetched.profileImageUrl
                 }
             }
         }
@@ -151,6 +173,9 @@ fun SettingsScreenBody(
 
     val isLoading by (userViewModel?.loading?.observeAsState(false)
         ?: remember { mutableStateOf(false) })
+    val isUploading by (imageViewModel?.uploading?.observeAsState(false)
+        ?: remember { mutableStateOf(false) })
+    val busy = isLoading || isUploading
 
     val fieldShape = RoundedCornerShape(14.dp)
     val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -202,20 +227,48 @@ fun SettingsScreenBody(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(76.dp)
+                            .size(84.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.14f))
-                            .border(2.dp, Color.White, CircleShape),
+                            .border(2.dp, Color.White, CircleShape)
+                            .clickable { onPickImage() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = "Profile",
-                            modifier = Modifier.size(38.dp),
-                            tint = Color.White
-                        )
+                        when {
+                            selectedImageUri != null -> {
+                                AsyncImage(
+                                    model = selectedImageUri,
+                                    contentDescription = "Profile Photo",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                            profileImageUrl.isNotBlank() -> {
+                                AsyncImage(
+                                    model = profileImageUrl,
+                                    contentDescription = "Profile Photo",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                            else -> {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = "Profile",
+                                    modifier = Modifier.size(40.dp),
+                                    tint = Color.White
+                                )
+                            }
+                        }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Tap photo to change (Cloudinary)",
+                        fontSize = 11.sp,
+                        color = Color.White.copy(alpha = 0.75f),
+                        modifier = Modifier.clickable { onPickImage() }
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "$firstName $lastName".trim().ifBlank { email },
                         fontSize = 18.sp,
@@ -303,7 +356,7 @@ fun SettingsScreenBody(
                                 color = TextPrimary
                             )
                             Text(
-                                text = "Update your name, email, and status. Role ($role) cannot be changed.",
+                                text = "Tap the photo above to upload a new picture. Role ($role) cannot be changed.",
                                 fontSize = 12.sp,
                                 color = TextSecondary
                             )
@@ -406,23 +459,39 @@ fun SettingsScreenBody(
                                         return@Button
                                     }
 
-                                    val updatedUser = UserModel(
-                                        id = resolvedUid,
-                                        firstName = firstName.trim(),
-                                        lastName = lastName.trim(),
-                                        email = email.trim(),
-                                        role = role,
-                                        status = status,
-                                        acceptedTerms = true
-                                    )
-                                    userViewModel?.editProfile(resolvedUid, updatedUser) { ok, msg ->
-                                        if (ok && sessionManager?.isRememberMeEnabled() == true) {
-                                            sessionManager.saveRememberMe(true, email, role)
+                                    val saveProfile: (String) -> Unit = { finalUrl ->
+                                        val updatedUser = UserModel(
+                                            id = resolvedUid,
+                                            firstName = firstName.trim(),
+                                            lastName = lastName.trim(),
+                                            email = email.trim(),
+                                            role = role,
+                                            status = status,
+                                            profileImageUrl = finalUrl,
+                                            acceptedTerms = true
+                                        )
+                                        userViewModel?.editProfile(resolvedUid, updatedUser) { ok, msg ->
+                                            if (ok && sessionManager?.isRememberMeEnabled() == true) {
+                                                sessionManager.saveRememberMe(true, email, role)
+                                            }
+                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                         }
-                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                    }
+
+                                    if (selectedImageUri != null && imageViewModel != null) {
+                                        imageViewModel.uploadImage(context, selectedImageUri) { ok, msg, url ->
+                                            if (ok && url != null) {
+                                                profileImageUrl = url
+                                                saveProfile(url)
+                                            } else {
+                                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    } else {
+                                        saveProfile(profileImageUrl)
                                     }
                                 },
-                                enabled = !isLoading,
+                                enabled = !busy,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = BrandBlue,
                                     contentColor = Color.White
@@ -432,7 +501,7 @@ fun SettingsScreenBody(
                                     .fillMaxWidth()
                                     .height(52.dp)
                             ) {
-                                if (isLoading) {
+                                if (busy) {
                                     CircularProgressIndicator(
                                         color = Color.White,
                                         modifier = Modifier.size(22.dp),
@@ -527,7 +596,7 @@ fun SettingsScreenBody(
                                         }
                                     }
                                 },
-                                enabled = !isLoading,
+                                enabled = !busy,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = BrandBlue,
                                     contentColor = Color.White
@@ -537,7 +606,7 @@ fun SettingsScreenBody(
                                     .fillMaxWidth()
                                     .height(52.dp)
                             ) {
-                                if (isLoading) {
+                                if (busy) {
                                     CircularProgressIndicator(
                                         color = Color.White,
                                         modifier = Modifier.size(22.dp),

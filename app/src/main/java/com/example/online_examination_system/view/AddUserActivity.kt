@@ -1,6 +1,7 @@
 package com.example.online_examination_system.view
 
 import android.app.Activity
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -8,6 +9,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,11 +26,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -55,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
@@ -63,7 +69,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.example.online_examination_system.model.UserModel
+import com.example.online_examination_system.repository.ImageRepoImpl
 import com.example.online_examination_system.repository.UserRepoImpl
 import com.example.online_examination_system.ui.theme.BrandBlue
 import com.example.online_examination_system.ui.theme.NavyDark
@@ -72,18 +80,31 @@ import com.example.online_examination_system.ui.theme.SlateBorder
 import com.example.online_examination_system.ui.theme.SlateLight
 import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
+import com.example.online_examination_system.utils.ImageUtils
 import com.example.online_examination_system.utils.ValidationUtils
+import com.example.online_examination_system.viewmodel.ImageViewModel
 import com.example.online_examination_system.viewmodel.UserViewModel
 
 class AddUserActivity : ComponentActivity() {
+    private lateinit var imageUtils: ImageUtils
+    private var selectedImageUriState = mutableStateOf<Uri?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
+        imageUtils = ImageUtils(this, this)
+        imageUtils.registerLaunchers { uri ->
+            selectedImageUriState.value = uri
+        }
+
         setContent {
             Online_Examination_SystemTheme {
-                AddUserScreenBody()
+                AddUserScreenBody(
+                    selectedImageUri = selectedImageUriState.value,
+                    onPickImage = { imageUtils.launchImagePicker() }
+                )
             }
         }
     }
@@ -91,11 +112,15 @@ class AddUserActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddUserScreenBody() {
+fun AddUserScreenBody(
+    selectedImageUri: Uri? = null,
+    onPickImage: () -> Unit = {}
+) {
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
     val activity = context as? Activity
     val userViewModel = remember { if (isPreview) null else UserViewModel(UserRepoImpl()) }
+    val imageViewModel = remember { if (isPreview) null else ImageViewModel(ImageRepoImpl()) }
 
     var firstName by remember { mutableStateOf("") }
     var lastName by remember { mutableStateOf("") }
@@ -107,6 +132,9 @@ fun AddUserScreenBody() {
     val roles = listOf("Student", "Teacher")
     val isLoading by (userViewModel?.loading?.observeAsState(false)
         ?: remember { mutableStateOf(false) })
+    val isUploading by (imageViewModel?.uploading?.observeAsState(false)
+        ?: remember { mutableStateOf(false) })
+    val busy = isLoading || isUploading
 
     val fieldShape = RoundedCornerShape(14.dp)
     val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -153,19 +181,40 @@ fun AddUserScreenBody() {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
                         .background(NavyDark)
-                        .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 42.dp)
+                        .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 42.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(84.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .border(2.dp, Color.White, CircleShape)
+                            .clickable { onPickImage() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (selectedImageUri != null) {
+                            AsyncImage(
+                                model = selectedImageUri,
+                                contentDescription = "User Photo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = "Select Photo",
+                                modifier = Modifier.size(40.dp),
+                                tint = Color.White
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Provision Account",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Create a Student or Teacher account (Admin-only).",
-                        fontSize = 13.sp,
-                        color = Color.White.copy(alpha = 0.8f)
+                        text = "Tap to upload photo (Cloudinary)",
+                        fontSize = 12.sp,
+                        color = Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.clickable { onPickImage() }
                     )
                 }
             }
@@ -279,28 +328,43 @@ fun AddUserScreenBody() {
                                     return@Button
                                 }
 
-                                userViewModel?.createUserAccount(email, password) { success, msg, uid ->
-                                    if (success && uid != null) {
-                                        val newUser = UserModel(
-                                            id = uid,
-                                            firstName = firstName.trim(),
-                                            lastName = lastName.trim(),
-                                            email = email.trim(),
-                                            role = selectedRole,
-                                            acceptedTerms = true
-                                        )
-                                        userViewModel.addUserToDatabase(uid, newUser) { dbOk, dbMsg ->
-                                            Toast.makeText(context, dbMsg, Toast.LENGTH_SHORT).show()
-                                            if (dbOk) {
-                                                activity?.finish()
+                                val saveUser: (String) -> Unit = { imageUrl ->
+                                    userViewModel?.createUserAccount(email, password) { success, msg, uid ->
+                                        if (success && uid != null) {
+                                            val newUser = UserModel(
+                                                id = uid,
+                                                firstName = firstName.trim(),
+                                                lastName = lastName.trim(),
+                                                email = email.trim(),
+                                                role = selectedRole,
+                                                profileImageUrl = imageUrl,
+                                                acceptedTerms = true
+                                            )
+                                            userViewModel.addUserToDatabase(uid, newUser) { dbOk, dbMsg ->
+                                                Toast.makeText(context, dbMsg, Toast.LENGTH_SHORT).show()
+                                                if (dbOk) {
+                                                    activity?.finish()
+                                                }
                                             }
+                                        } else {
+                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                         }
-                                    } else {
-                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                     }
                                 }
+
+                                if (selectedImageUri != null && imageViewModel != null) {
+                                    imageViewModel.uploadImage(context, selectedImageUri) { ok, msg, url ->
+                                        if (ok && url != null) {
+                                            saveUser(url)
+                                        } else {
+                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                } else {
+                                    saveUser("")
+                                }
                             },
-                            enabled = !isLoading,
+                            enabled = !busy,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = BrandBlue,
                                 contentColor = Color.White
@@ -310,7 +374,7 @@ fun AddUserScreenBody() {
                                 .fillMaxWidth()
                                 .height(52.dp)
                         ) {
-                            if (isLoading) {
+                            if (busy) {
                                 CircularProgressIndicator(
                                     color = Color.White,
                                     modifier = Modifier.size(22.dp),

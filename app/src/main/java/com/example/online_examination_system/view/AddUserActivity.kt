@@ -79,6 +79,7 @@ import com.example.online_examination_system.ui.theme.SlateBorder
 import com.example.online_examination_system.ui.theme.SlateLight
 import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
+import com.example.online_examination_system.utils.HistoryManager
 import com.example.online_examination_system.utils.ImageUtils
 import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.utils.ValidationUtils
@@ -341,6 +342,9 @@ fun AddUserScreenBody(
                                                 acceptedTerms = true
                                             )
                                             userViewModel.addUserToDatabase(uid, newUser) { dbOk, dbMsg ->
+                                                if (dbOk) {
+                                                    HistoryManager(context).recordEvent("Created ${newUser.role}: ${newUser.email}", "User")
+                                                }
                                                 ToastUtils.showResult(context, dbOk, dbMsg)
                                                 if (dbOk) {
                                                     activity?.finish()

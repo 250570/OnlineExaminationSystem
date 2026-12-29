@@ -82,6 +82,7 @@ import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
 import com.example.online_examination_system.utils.AdminSeeder
+import com.example.online_examination_system.utils.HistoryManager
 import com.example.online_examination_system.utils.SessionManager
 import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.utils.ValidationUtils
@@ -374,6 +375,7 @@ fun LoginScreenBody() {
                                             "Student"
                                         }
                                         sessionManager?.saveRememberMe(rememberMe, email, role)
+                                        HistoryManager(context).recordEvent("Signed in (${email.trim()})", "Auth")
                                         ToastUtils.showResult(context, true, message)
                                         val intent = Intent(context, DashboardActivity::class.java).apply {
                                             putExtra("userId", uid)

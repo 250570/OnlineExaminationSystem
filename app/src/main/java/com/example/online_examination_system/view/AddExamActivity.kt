@@ -77,6 +77,7 @@ import com.example.online_examination_system.ui.theme.SlateBorder
 import com.example.online_examination_system.ui.theme.SlateLight
 import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
+import com.example.online_examination_system.utils.HistoryManager
 import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.utils.ValidationUtils
 import com.example.online_examination_system.viewmodel.ExamViewModel
@@ -379,6 +380,9 @@ fun AddExamScreenBody(createdBy: String) {
                                 )
 
                                 examViewModel?.addExam(exam) { success, message ->
+                                    if (success) {
+                                        HistoryManager(context).recordEvent("Created exam: ${exam.title}", "Exam")
+                                    }
                                     ToastUtils.showResult(context, success, message)
                                     if (success) {
                                         activity?.finish()

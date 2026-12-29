@@ -74,6 +74,7 @@ import com.example.online_examination_system.ui.theme.SlateLight
 import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
+import com.example.online_examination_system.utils.HistoryManager
 import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.utils.ValidationUtils
 import com.example.online_examination_system.viewmodel.QuestionViewModel
@@ -346,6 +347,9 @@ fun AddQuestionScreenBody(examId: String, examTitle: String) {
                                     marks = marksText.toIntOrNull() ?: 1
                                 )
                                 questionViewModel?.addQuestion(question) { success, message ->
+                                    if (success) {
+                                        HistoryManager(context).recordEvent("Added question to $examTitle", "Question")
+                                    }
                                     ToastUtils.showResult(context, success, message)
                                     if (success) {
                                         questionText = ""

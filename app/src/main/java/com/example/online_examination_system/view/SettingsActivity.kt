@@ -98,6 +98,9 @@ import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.utils.ValidationUtils
 import com.example.online_examination_system.viewmodel.ImageViewModel
 import com.example.online_examination_system.viewmodel.UserViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class SettingsActivity : ComponentActivity() {
     private lateinit var imageUtils: ImageUtils
@@ -169,7 +172,7 @@ fun SettingsScreenBody(
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var selectedTimeRange by remember { mutableStateOf(HistoryTimeRange.LAST_24_HOURS) }
     var clearSavedSession by remember { mutableStateOf(false) }
-    var historyCount by remember { mutableStateOf(historyManager?.getEntries()?.size ?: 0) }
+    var historyEntries by remember { mutableStateOf(historyManager?.getEntries() ?: emptyList()) }
 
     if (!isPreview && userViewModel != null && resolvedUid.isNotBlank()) {
         LaunchedEffect(resolvedUid) {
@@ -479,8 +482,12 @@ fun SettingsScreenBody(
                                             acceptedTerms = true
                                         )
                                         userViewModel?.editProfile(resolvedUid, updatedUser) { ok, msg ->
-                                            if (ok && sessionManager?.isRememberMeEnabled() == true) {
-                                                sessionManager.saveRememberMe(true, email, role)
+                                            if (ok) {
+                                                historyManager?.recordEvent("Updated profile", "Settings")
+                                                historyEntries = historyManager?.getEntries() ?: emptyList()
+                                                if (sessionManager?.isRememberMeEnabled() == true) {
+                                                    sessionManager.saveRememberMe(true, email, role)
+                                                }
                                             }
                                             ToastUtils.showResult(context, ok, msg)
                                         }
@@ -583,6 +590,8 @@ fun SettingsScreenBody(
                                     userViewModel?.changePassword(currentPassword, newPassword) { ok, msg ->
                                         ToastUtils.showResult(context, ok, msg)
                                         if (ok) {
+                                            historyManager?.recordEvent("Changed password", "Settings")
+                                            historyEntries = historyManager?.getEntries() ?: emptyList()
                                             currentPassword = ""
                                             newPassword = ""
                                             confirmPassword = ""
@@ -634,10 +643,42 @@ fun SettingsScreenBody(
                             color = TextPrimary
                         )
                         Text(
-                            text = "Clear activity logs and saved session data by time range ($historyCount recorded events).",
+                            text = "Clear activity logs and saved session data by time range (${historyEntries.size} recorded events).",
                             fontSize = 12.sp,
                             color = TextSecondary
                         )
+                        if (historyEntries.isEmpty()) {
+                            Text(
+                                text = "No activity history recorded yet.",
+                                fontSize = 13.sp,
+                                color = TextSecondary
+                            )
+                        } else {
+                            val formatter = remember {
+                                SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
+                            }
+                            historyEntries.take(8).forEach { entry ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = entry.title,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = TextPrimary
+                                        )
+                                        Text(
+                                            text = "${entry.category} • ${formatter.format(Date(entry.timestamp))}",
+                                            fontSize = 11.sp,
+                                            color = TextSecondary
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         OutlinedButton(
                             onClick = { showClearHistoryDialog = true },
                             shape = fieldShape,
@@ -718,7 +759,7 @@ fun SettingsScreenBody(
                             clearSavedSession = clearSavedSession,
                             sessionManager = sessionManager
                         ) ?: 0
-                        historyCount = historyManager?.getEntries()?.size ?: 0
+                        historyEntries = historyManager?.getEntries() ?: emptyList()
                         showClearHistoryDialog = false
                         ToastUtils.showShort(
                             context,

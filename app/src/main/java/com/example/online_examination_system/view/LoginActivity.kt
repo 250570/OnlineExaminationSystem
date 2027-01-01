@@ -60,6 +60,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -245,7 +246,9 @@ fun LoginScreenBody() {
                         singleLine = true,
                         shape = fieldShape,
                         colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("email")
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -288,7 +291,9 @@ fun LoginScreenBody() {
                         singleLine = true,
                         shape = fieldShape,
                         colors = fieldColors,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("password")
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -315,7 +320,8 @@ fun LoginScreenBody() {
                                 context.startActivity(
                                     Intent(context, ForgotPasswordActivity::class.java)
                                 )
-                            }
+                            },
+                            modifier = Modifier.testTag("forgotPassword")
                         ) {
                             Text("Forgot Password?", fontSize = 13.sp, color = BrandBlue)
                         }
@@ -342,9 +348,11 @@ fun LoginScreenBody() {
                             fontWeight = FontWeight.SemiBold,
                             color = BrandBlue,
                             textDecoration = TextDecoration.Underline,
-                            modifier = Modifier.clickable {
-                                context.startActivity(Intent(context, TermsActivity::class.java))
-                            }
+                            modifier = Modifier
+                                .testTag("terms")
+                                .clickable {
+                                    context.startActivity(Intent(context, TermsActivity::class.java))
+                                }
                         )
                     }
 
@@ -405,7 +413,8 @@ fun LoginScreenBody() {
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
+                            .height(52.dp)
+                            .testTag("login"),
                         shape = fieldShape
                     ) {
                         if (isLoading) {

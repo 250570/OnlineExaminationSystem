@@ -13,10 +13,8 @@ import java.util.concurrent.Executors
 class ImageRepoImpl : ImageRepo {
 
     private val cloudinary = Cloudinary(
-        ObjectUtils.asMap(
-            "cloud_name", "dwy7k0m5l",
-            "api_key", "123456789012345",
-            "api_secret", "sample_api_secret"
+        mapOf(
+            "cloud_name" to "t1fqnhmx"
         )
     )
 
@@ -33,8 +31,9 @@ class ImageRepoImpl : ImageRepo {
                 val inputStream: InputStream? = context.contentResolver.openInputStream(imageUri)
                 val fileName = getFileNameFromUri(context, imageUri)
                     ?: "upload_${System.currentTimeMillis()}"
-                val response = cloudinary.uploader().upload(
+                val response = cloudinary.uploader().unsignedUpload(
                     inputStream,
+                    "c39a_preset",
                     ObjectUtils.asMap(
                         "public_id", fileName.substringBeforeLast("."),
                         "resource_type", "image"

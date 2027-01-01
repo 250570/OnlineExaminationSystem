@@ -18,7 +18,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.online_examination_system"
+        applicationId = "com.exam_sphere.app"
         minSdk = 31
         targetSdk = 37
         versionCode = 1

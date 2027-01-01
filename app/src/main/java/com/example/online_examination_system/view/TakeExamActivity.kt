@@ -76,6 +76,7 @@ import com.example.online_examination_system.ui.theme.SlateLight
 import com.example.online_examination_system.ui.theme.SurfaceWhite
 import com.example.online_examination_system.ui.theme.TextPrimary
 import com.example.online_examination_system.ui.theme.TextSecondary
+import com.example.online_examination_system.utils.AiProctorMonitor
 import com.example.online_examination_system.utils.HistoryManager
 import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.viewmodel.QuestionViewModel
@@ -307,6 +308,19 @@ fun TakeExamScreenBody(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
+                    }
+
+                    if (!isPreview && submittedResult == null) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        AiProctorMonitor(
+                            onProctorWarning = { reason ->
+                                HistoryManager(context).recordEvent(
+                                    "$reason on $examTitle",
+                                    "AntiCheat"
+                                )
+                                ToastUtils.showShort(context, reason)
+                            }
+                        )
                     }
                 }
             }

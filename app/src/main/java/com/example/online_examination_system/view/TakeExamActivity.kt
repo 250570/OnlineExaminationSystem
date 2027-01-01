@@ -41,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -59,6 +60,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.online_examination_system.model.QuestionModel
 import com.example.online_examination_system.model.ResultModel
 import com.example.online_examination_system.repository.QuestionRepoImpl
@@ -142,6 +146,9 @@ fun TakeExamScreenBody(
         mutableIntStateOf((durationMinutes.coerceAtLeast(1)) * 60)
     }
     var submittedResult by remember { mutableStateOf<ResultModel?>(null) }
+    var tabSwitchCount by remember { mutableIntStateOf(0) }
+    var showTabWarningDialog by remember { mutableStateOf(false) }
+    val maxTabSwitches = 3
 
     fun submitExamNow() {
         if (submittedResult != null || questions.isEmpty()) return
@@ -181,6 +188,35 @@ fun TakeExamScreenBody(
     }
 
     if (!isPreview) {
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner, questions.size, submittedResult) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP &&
+                    questions.isNotEmpty() &&
+                    submittedResult == null
+                ) {
+                    tabSwitchCount += 1
+                    HistoryManager(context).recordEvent(
+                        "Tab switch warning #$tabSwitchCount on $examTitle",
+                        "AntiCheat"
+                    )
+                    if (tabSwitchCount >= maxTabSwitches) {
+                        ToastUtils.showLong(
+                            context,
+                            "Exam auto-submitted due to repeated tab switching"
+                        )
+                        submitExamNow()
+                    } else {
+                        showTabWarningDialog = true
+                    }
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+            }
+        }
+
         LaunchedEffect(questions.size, submittedResult) {
             if (questions.isNotEmpty() && submittedResult == null) {
                 while (remainingSeconds > 0 && submittedResult == null) {
@@ -407,6 +443,24 @@ fun TakeExamScreenBody(
                     }
                 ) {
                     Text("Back to Dashboard", color = BrandBlue, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    if (showTabWarningDialog && submittedResult == null) {
+        AlertDialog(
+            onDismissRequest = { showTabWarningDialog = false },
+            title = { Text("Tab Switch Detected", fontWeight = FontWeight.Bold, color = Color.Red) },
+            text = {
+                Text(
+                    "Leaving the exam screen is not allowed ($tabSwitchCount/$maxTabSwitches warnings). " +
+                        "Your exam will auto-submit at $maxTabSwitches switches."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showTabWarningDialog = false }) {
+                    Text("Return to Exam", color = BrandBlue, fontWeight = FontWeight.Bold)
                 }
             }
         )

@@ -72,9 +72,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.online_examination_system.model.ExamModel
+import com.example.online_examination_system.model.ResultModel
 import com.example.online_examination_system.model.SubjectModel
 import com.example.online_examination_system.model.UserModel
 import com.example.online_examination_system.repository.ExamRepoImpl
+import com.example.online_examination_system.repository.ResultRepoImpl
 import com.example.online_examination_system.repository.SubjectRepoImpl
 import com.example.online_examination_system.repository.UserRepoImpl
 import com.example.online_examination_system.ui.theme.BrandBlue
@@ -87,6 +89,7 @@ import com.example.online_examination_system.ui.theme.TextSecondary
 import com.example.online_examination_system.utils.SessionManager
 import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.viewmodel.ExamViewModel
+import com.example.online_examination_system.viewmodel.ResultViewModel
 import com.example.online_examination_system.viewmodel.SubjectViewModel
 import com.example.online_examination_system.viewmodel.UserViewModel
 
@@ -122,6 +125,7 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
     val userViewModel = remember { if (isPreview) null else UserViewModel(UserRepoImpl()) }
     val examViewModel = remember { if (isPreview) null else ExamViewModel(ExamRepoImpl()) }
     val subjectViewModel = remember { if (isPreview) null else SubjectViewModel(SubjectRepoImpl()) }
+    val resultViewModel = remember { if (isPreview) null else ResultViewModel(ResultRepoImpl()) }
 
     if (!isPreview) {
         LaunchedEffect(Unit) {
@@ -129,6 +133,11 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
             subjectViewModel?.fetchAllSubjects()
             if (userRole.equals("Admin", ignoreCase = true)) {
                 userViewModel?.getAllUsers()
+                resultViewModel?.fetchAllResults()
+            } else if (userId.isNotBlank()) {
+                resultViewModel?.fetchResultsByStudent(userId)
+            } else {
+                resultViewModel?.fetchAllResults()
             }
         }
     }
@@ -139,6 +148,8 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
         ?: remember { mutableStateOf(emptyList<SubjectModel>()) })
     val liveUsers by (userViewModel?.allUsers?.observeAsState(emptyList())
         ?: remember { mutableStateOf(emptyList<UserModel>()) })
+    val liveResults by (resultViewModel?.results?.observeAsState(emptyList())
+        ?: remember { mutableStateOf(emptyList<ResultModel>()) })
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var pendingDeleteLabel by remember { mutableStateOf<String?>(null) }
@@ -526,6 +537,28 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                                             ) {
                                                 Text("+ Add Question", color = BrandBlue)
                                             }
+                                        } else {
+                                            Spacer(modifier = Modifier.height(10.dp))
+                                            OutlinedButton(
+                                                onClick = {
+                                                    val intent = Intent(
+                                                        context,
+                                                        TakeExamActivity::class.java
+                                                    ).apply {
+                                                        putExtra("examId", exam.id)
+                                                        putExtra("examTitle", exam.title)
+                                                        putExtra("subject", exam.subject)
+                                                        putExtra("durationMinutes", exam.durationMinutes)
+                                                        putExtra("userId", userId)
+                                                        putExtra("userEmail", userEmail)
+                                                    }
+                                                    context.startActivity(intent)
+                                                },
+                                                shape = RoundedCornerShape(12.dp),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text("Take Exam", color = BrandBlue)
+                                            }
                                         }
                                     }
                                 }
@@ -642,7 +675,7 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                             }
                         } else {
                             Text(
-                                text = "Reports & Coverage",
+                                text = "Reports & Results",
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary
@@ -688,6 +721,54 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
                                                 fontWeight = FontWeight.Bold,
                                                 color = BrandBlue
                                             )
+                                        }
+                                    }
+                                }
+
+                                if (liveResults.isNotEmpty()) {
+                                    item {
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = "Submitted Exam Results",
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = TextPrimary
+                                        )
+                                    }
+                                    items(liveResults) { res ->
+                                        Card(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(16.dp),
+                                            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(16.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = res.examTitle,
+                                                        fontSize = 15.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = TextPrimary
+                                                    )
+                                                    Text(
+                                                        text = res.studentEmail.ifBlank { res.subject },
+                                                        fontSize = 12.sp,
+                                                        color = TextSecondary
+                                                    )
+                                                }
+                                                Text(
+                                                    text = "${res.score}/${res.totalMarks}",
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = BrandBlue
+                                                )
+                                            }
                                         }
                                     }
                                 }

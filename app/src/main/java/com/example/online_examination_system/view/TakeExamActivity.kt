@@ -2,6 +2,7 @@ package com.example.online_examination_system.view
 
 import android.app.Activity
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -83,6 +85,10 @@ import kotlinx.coroutines.delay
 class TakeExamActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
@@ -95,14 +101,16 @@ class TakeExamActivity : ComponentActivity() {
 
         setContent {
             Online_Examination_SystemTheme {
-                TakeExamScreenBody(
-                    examId = examId,
-                    examTitle = examTitle,
-                    subject = subject,
-                    durationMinutes = durationMinutes,
-                    studentId = studentId,
-                    studentEmail = studentEmail
-                )
+                DisableSelection {
+                    TakeExamScreenBody(
+                        examId = examId,
+                        examTitle = examTitle,
+                        subject = subject,
+                        durationMinutes = durationMinutes,
+                        studentId = studentId,
+                        studentEmail = studentEmail
+                    )
+                }
             }
         }
     }

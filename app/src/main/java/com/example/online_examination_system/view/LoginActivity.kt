@@ -87,6 +87,7 @@ import com.example.online_examination_system.utils.SessionManager
 import com.example.online_examination_system.utils.ToastUtils
 import com.example.online_examination_system.utils.ValidationUtils
 import com.example.online_examination_system.viewmodel.UserViewModel
+import java.util.UUID
 
 class LoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -374,16 +375,23 @@ fun LoginScreenBody() {
                                         } else {
                                             "Student"
                                         }
+                                        val sessionToken = UUID.randomUUID().toString()
                                         sessionManager?.saveRememberMe(rememberMe, email, role)
-                                        HistoryManager(context).recordEvent("Signed in (${email.trim()})", "Auth")
-                                        ToastUtils.showResult(context, true, message)
-                                        val intent = Intent(context, DashboardActivity::class.java).apply {
-                                            putExtra("userId", uid)
-                                            putExtra("userEmail", email.trim())
-                                            putExtra("userRole", role)
+                                        sessionManager?.saveActiveSessionToken(sessionToken)
+                                        userViewModel.registerActiveSession(uid, sessionToken) {
+                                            HistoryManager(context).recordEvent(
+                                                "Signed in (${email.trim()})",
+                                                "Auth"
+                                            )
+                                            ToastUtils.showResult(context, true, message)
+                                            val intent = Intent(context, DashboardActivity::class.java).apply {
+                                                putExtra("userId", uid)
+                                                putExtra("userEmail", email.trim())
+                                                putExtra("userRole", role)
+                                            }
+                                            context.startActivity(intent)
+                                            activity?.finish()
                                         }
-                                        context.startActivity(intent)
-                                        activity?.finish()
                                     }
                                 } else {
                                     ToastUtils.showResult(context, false, message)

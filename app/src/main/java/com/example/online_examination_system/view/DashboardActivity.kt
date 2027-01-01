@@ -129,6 +129,23 @@ fun DashboardScreenBody(userId: String = "", userEmail: String, userRole: String
 
     if (!isPreview) {
         LaunchedEffect(Unit) {
+            val activeUid = userId.ifBlank { userViewModel?.loadCurrentUserId() ?: "" }
+            val localToken = sessionManager?.getActiveSessionToken() ?: ""
+            if (activeUid.isNotBlank() && localToken.isNotBlank()) {
+                userViewModel?.observeActiveSession(activeUid) { remoteToken ->
+                    if (!remoteToken.isNullOrBlank() && remoteToken != localToken) {
+                        userViewModel.logout { _, _ ->
+                            sessionManager?.clearSession()
+                            ToastUtils.showLong(
+                                context,
+                                "Signed out: account logged in on another device"
+                            )
+                            context.startActivity(Intent(context, LoginActivity::class.java))
+                            activity?.finish()
+                        }
+                    }
+                }
+            }
             examViewModel?.fetchAllExams()
             subjectViewModel?.fetchAllSubjects()
             if (userRole.equals("Admin", ignoreCase = true)) {

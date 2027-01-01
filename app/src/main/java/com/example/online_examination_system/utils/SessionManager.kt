@@ -30,11 +30,18 @@ class SessionManager(context: Context) {
 
     fun getSavedRole(): String = prefs.getString(KEY_SAVED_ROLE, "Student") ?: "Student"
 
+    fun saveActiveSessionToken(token: String) {
+        prefs.edit().putString(KEY_SESSION_TOKEN, token).apply()
+    }
+
+    fun getActiveSessionToken(): String = prefs.getString(KEY_SESSION_TOKEN, "") ?: ""
+
     fun clearSession() {
         prefs.edit()
             .putBoolean(KEY_REMEMBER_ME, false)
             .remove(KEY_SAVED_EMAIL)
             .remove(KEY_SAVED_ROLE)
+            .remove(KEY_SESSION_TOKEN)
             .apply()
     }
 
@@ -43,5 +50,6 @@ class SessionManager(context: Context) {
         private const val KEY_REMEMBER_ME = "remember_me"
         private const val KEY_SAVED_EMAIL = "saved_email"
         private const val KEY_SAVED_ROLE = "saved_role"
+        private const val KEY_SESSION_TOKEN = "active_session_token"
     }
 }

@@ -200,5 +200,32 @@ class UserRepoImpl : UserRepo {
         })
     }
 
+    override fun registerActiveSession(
+        uid: String,
+        sessionToken: String,
+        callback: (Boolean) -> Unit
+    ) {
+        ref.child(uid).child("activeSessionId").setValue(sessionToken)
+            .addOnCompleteListener { task ->
+                callback(task.isSuccessful)
+            }
+    }
+
+    override fun observeActiveSession(
+        uid: String,
+        onSessionChanged: (String?) -> Unit
+    ) {
+        ref.child(uid).child("activeSessionId")
+            .addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    onSessionChanged(snapshot.getValue(String::class.java))
+                }
+
+                override fun onCancelled(error: DatabaseError) {
+                    // Ignore listener cancellation
+                }
+            })
+    }
+
     override fun getCurrentUserId(): String? = auth.currentUser?.uid
 }

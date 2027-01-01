@@ -54,5 +54,16 @@ interface UserRepo {
         callback: (Boolean, String, UserModel?) -> Unit
     )
 
+    fun registerActiveSession(
+        uid: String,
+        sessionToken: String,
+        callback: (Boolean) -> Unit
+    )
+
+    fun observeActiveSession(
+        uid: String,
+        onSessionChanged: (String?) -> Unit
+    )
+
     fun getCurrentUserId(): String?
 }

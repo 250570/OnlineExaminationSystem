@@ -149,4 +149,19 @@ class UserViewModel(val repo: UserRepo) : ViewModel() {
             callback(success, message, fetchedUser)
         }
     }
+
+    fun registerActiveSession(
+        uid: String,
+        sessionToken: String,
+        callback: (Boolean) -> Unit = {}
+    ) {
+        repo.registerActiveSession(uid, sessionToken, callback)
+    }
+
+    fun observeActiveSession(
+        uid: String,
+        onSessionChanged: (String?) -> Unit
+    ) {
+        repo.observeActiveSession(uid, onSessionChanged)
+    }
 }
